@@ -54,7 +54,7 @@ with sync_playwright() as pw:
     pg.screenshot(path=SHOTS + "2.png")
     pg.click("[data-act=t-selfie-ok]"); pg.wait_for_selector(".msg.ok")
     z = pg.evaluate("S.team.state.digits"); t = pg.inner_text(".msg.ok")
-    pruef(z[2] is not None and "Ziffer" in t, f"nach dem Foto: Ziffer da, Meldung: {t}")
+    pruef(z[2] is not None and "Station 3 geschafft" in t, f"nach dem Foto: Station geschafft, Meldung: {t}")
     pruef(pg.locator("[data-act=t-gps], [data-act=t-check]").count() > 0, "danach steht die nächste Station da")
     pg.click(".ftabs [data-tab=team]"); pg.wait_for_function("document.querySelectorAll(\".album button img\").length === 3"); pruef(True, "Album zeigt drei Fotos")
     pg.screenshot(path=SHOTS + "3.png", full_page=True)

@@ -75,14 +75,12 @@ with sync_playwright() as pw:
     pruef(pg.locator(".wahl em").count() == 0, "ohne Akkustände keine „beste Wahl“")
     pg.close()
 
-    print("2 Leitung im Kopf")
-    pg = neu(b, "mitglied-auf-teamleitung")
-    pg.close()
+    print("2 Langer Teamname im Kopf")
     pg = neu(b, "leitung-unterwegs")
-    z = pg.evaluate("""() => { S.myName = 'Jemand'; S.team.state.team.leaderName = 'Maximilian-Alexander Schröder'; render();
-      const e = document.querySelector('.kopf .sub'); return [e.textContent, e.scrollWidth <= e.clientWidth, document.documentElement.scrollWidth <= innerWidth]; }""")
-    pruef(z[0] == "Maximilian-Alexander Schröder leitet", f"Name zuerst ({z[0]})")
-    pruef(z[1] and z[2], f"nichts abgeschnitten, kein Seitenüberlauf ({z})")
+    z = pg.evaluate("""() => { S.myName = 'Jemand'; S.team.state.team.name = 'Nordamerikanischer Waschbär'; render();
+      const r = s => document.querySelector(s).getBoundingClientRect(); return [document.querySelector('.kopf .sub').textContent, r('.kopf .tn').right <= r('#uhr').left && r('.hilfe-btn').right <= innerWidth, document.documentElement.scrollWidth <= innerWidth]; }""")
+    pruef(z[0] == "Station 2 von 5", f"Station unter dem Namen ({z[0]})")
+    pruef(z[1] and z[2], f"der Name kürzt sich, Uhr und Hilfe bleiben im Bild ({z})")
     pg.close()
 
     print("3 Kompass-Hinweis")
@@ -109,7 +107,7 @@ with sync_playwright() as pw:
     pg.close()
 
     print("5 Ende")
-    pg = neu(b, "leitung-beendet")
+    pg = neu(b, "leitung-beendet&koffer=1")
     pg.wait_for_function("document.querySelector('tr.eigen')")
     t = text(pg)
     pruef("Euer Stand: 4 von 5 Ziffern, nicht im Ziel." in t, "Stand in der Karte")
@@ -118,17 +116,18 @@ with sync_playwright() as pw:
     pg.evaluate("S.team.state.solvedCount = 0; render()")
     pruef("Euer Stand: keine Ziffer, nicht im Ziel." in text(pg), "ohne Ziffern")
     pg.close()
-    pg = neu(b, "leitung-platz5")
+    pg = neu(b, "leitung-beendet")
+    pruef("Ihr habt 4 von 5 Stationen geschafft." in text(pg) and pg.locator("table").count() == 0, "ohne Koffer: Stationen statt Ziffern, keine Rangliste")
     pg.close()
 
     print("6 Fehlversuch")
     pg = neu(b, "leitung-raetsel")
-    pruef("Fehlversuche: 0 von 3, dann 2 Minuten Pause" in text(pg, "#leiste"), "Regel steht vor dem ersten Fehlversuch")
+    pruef("Nach drei Fehlversuchen 2 Minuten Pause" in text(pg, "#leiste"), "Regel steht vor dem ersten Fehlversuch")
     pg.fill("#tans", "falsch")
     pg.click("[data-act=t-answer]")
-    pg.wait_for_selector("#leiste .msg.err")
+    pg.wait_for_selector("#leiste .hinw.err")
     t = text(pg, "#leiste")
-    pruef("Leider falsch. Noch 2 Versuche, dann 2 Minuten Pause." in t and "Fehlversuche:" not in t, f"nur der rote Satz ({t!r})")
+    pruef("Leider falsch. Noch 2 Versuche, dann 2 Minuten Pause." in t and "Nach drei" not in t, f"nur der rote Satz ({t!r})")
     pg.close()
 
     print("7 und 9 Team-Reiter und Zähler")
@@ -137,8 +136,10 @@ with sync_playwright() as pw:
     z = pg.evaluate("""() => { const c = document.querySelector('.names .chip.leit'); const l = c.parentElement;
       return [c.textContent, c.getBoundingClientRect().top >= l.firstChild.parentElement.getBoundingClientRect().top + 15]; }""")
     pruef(z[0] == "Leitung" and z[1], f"Marke unter dem Namen ({z})")
+    pg.close()
+    pg = neu(b, "leitung-unterwegs&koffer=1")
     z = pg.evaluate("[...document.querySelectorAll('.ftabs .badge')].map(e => [getComputedStyle(e).fontSize, e.getBoundingClientRect().right <= e.parentElement.getBoundingClientRect().right])")
-    pruef(all(x == ["13px", True] for x in z), f"Zähler 13 px und innerhalb des Reiters ({z})")
+    pruef(len(z) == 1 and all(x == ["13px", True] for x in z), f"Zähler 13 px und innerhalb des Reiters ({z})")
     pg.close()
     b.close()
 

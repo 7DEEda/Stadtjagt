@@ -67,7 +67,7 @@ def takt(pg):
 
 
 def leiste(pg):
-    m = pg.locator("#leiste .msg")
+    m = pg.locator("#leiste .msg, #leiste .hinw.err")   # Falschantwort steht seit 22.12.2026 als Zeile unter dem Feld
     return m.first.inner_text().strip() if m.count() else ""
 
 
@@ -140,7 +140,7 @@ with sync_playwright() as pw:
 
     if an(3):
         print("3 Richtige Antwort, Antwort geht verloren")
-        pg = neu(b, "leitung-raetsel")
+        pg = neu(b, "leitung-raetsel&koffer=1")
         pg.evaluate("window.__netz = 'antwort-weg'")
         pg.fill("#tans", "1098"); tippen(pg, "[data-act=t-answer]")
         pruef(leiste(pg) == OHNE, "Meldung")
@@ -150,28 +150,28 @@ with sync_playwright() as pw:
         pruef(pg.evaluate("!!S.neueZiffer && S.neueZiffer.i === 1"), "neue Ziffer markiert")
         pg.close()
 
-        print("3b Richtige Antwort wiederholt, bevor der Abruf kam")
+        print("3b Richtige Antwort wiederholt, bevor der Abruf kam (ohne Koffer)")
         pg = neu(b, "leitung-raetsel")
         pg.evaluate("window.__netz = 'antwort-weg'")
         pg.fill("#tans", "1098"); tippen(pg, "[data-act=t-answer]")
         pg.evaluate("window.__netz = null")
         tippen(pg, "[data-act=t-answer]")
-        pruef(leiste(pg) == "Richtig. Station 2 gelöst, eure Ziffer: 7.", f"Erfolg statt 'Erst am Ort einchecken' ({leiste(pg)!r})")
+        pruef(leiste(pg) == "Richtig. Station 2 geschafft.", f"Erfolg statt 'Erst am Ort einchecken' ({leiste(pg)!r})")
         pruef("einchecken" not in meldung(pg), "kein 'Erst am Ort einchecken'")
         takt(pg)
-        pruef(leiste(pg) == "Richtig. Station 2 gelöst, eure Ziffer: 7.", f"der nächste Abruf überschreibt den Erfolg nicht ({leiste(pg)!r})")
+        pruef(leiste(pg) == "Richtig. Station 2 geschafft.", f"der nächste Abruf überschreibt den Erfolg nicht ({leiste(pg)!r})")
         pg.close()
 
         print("3c Datenbank ohne Migration (PGRST202)")
         pg = neu(b, "leitung-raetsel")
         pg.evaluate("window.__ALTE_DB = true")
         pg.fill("#tans", "1098"); tippen(pg, "[data-act=t-answer]")
-        pruef(leiste(pg) == "Richtig. Station 2 gelöst, eure Ziffer: 7.", f"Rückfall ohne p_position ({leiste(pg)!r})")
+        pruef(leiste(pg) == "Richtig. Station 2 geschafft.", f"Rückfall ohne p_position ({leiste(pg)!r})")
         pg.close()
 
     if an(4):
         print("4 Koffer-Code, Antwort geht verloren")
-        pg = neu(b, "funkloch-koffer")
+        pg = neu(b, "funkloch-koffer&koffer=1")
         pg.wait_for_selector("#tfin")
         pg.evaluate("window.__netz = 'antwort-weg'")
         pg.fill("#tfin", "371955"); tippen(pg, "[data-act=t-final]")

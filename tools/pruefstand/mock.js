@@ -12,7 +12,8 @@
   const iso = ms => ms == null ? null : new Date(ms).toISOString();
 
   /* ---------- Konfiguration festnageln (config.js darf sie nicht überschreiben) ---------- */
-  const MOCK_CFG = { url: "https://mock.invalid", key: "mock",
+  // ?koffer=1 schaltet Koffer und Ziffern ein (Schalter in config.js, SPIEL.md §27)
+  const MOCK_CFG = { url: "https://mock.invalid", key: "mock", koffer: new URLSearchParams(location.search).get("koffer") === "1",
     support: { name: "der Spielleitung", phone: "491720000000" } };
   Object.defineProperty(window, "SJ_CONFIG", { configurable: false, get: () => MOCK_CFG, set: () => { } });
 
@@ -742,6 +743,8 @@
   } catch (e) { console.warn("Prüfstand: Speicher gesperrt", e); }
   // Startbild beim ersten Öffnen: gilt als gesehen, sonst läge es über jeder Prüfung; &intro=1 zeigt es (intro.py)
   if (!P.has("intro")) try { if (!localStorage.getItem("sj.intro")) localStorage.setItem("sj.intro", "1"); } catch { }
+  // die Auslosung als Enthüllung (SPIEL.md §27) gilt als gesehen, sonst läge ihre Bühne über jedem Szenario vor dem Start
+  if (!P.has("auslosung")) try { if (!localStorage.getItem("sj.auslosung")) localStorage.setItem("sj.auslosung", JSON.stringify({ id: "t-fuchs", name: "Fuchs", leute: FUCHS_MITGLIEDER })); } catch { }
   if (!window.__behalten) history.replaceState(null, "", location.pathname + location.search + "#/" + (C.view || "public"));
 
   /* ---------- Standort ---------- */

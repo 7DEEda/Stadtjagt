@@ -83,6 +83,7 @@ with sync_playwright() as pw:
     pg.screenshot(path=SHOTS + "nah.png", full_page=True)
 
     print("Ziffern und Route")
+    pg.goto(url("leitung-unterwegs-standort") + "&koffer=1"); pg.wait_for_selector(".ftabs")
     pg.click(".ftabs [data-tab=ziffern]")   # Umbau: Schloss liegt im Tab Ziffern
     pruef(pg.locator("#inhalt .lock .wheel.schluss").count() == 1 and "Schlussziffer" in pg.inner_text("#app"), "sechste Ziffer abgesetzt und erklärt")
     pg.goto(url("selfie-offen")); pg.wait_for_selector("[data-act=t-selfie]")

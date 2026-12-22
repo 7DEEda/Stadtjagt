@@ -1076,20 +1076,19 @@ bleibt ohne Handy voll bedienbar (Tastatur, Presenter).
   vollständigen Laden der Seite (`load`, Friedrich 27.10., erst 1 s, dann nach
   den Varianten 0,5 s); ein Tipp vorher
   beendet es ebenso.
-- **Ablauf, 5 s:** Ein großer Kompass läuft ein und deckt die Karte von seiner
-  Mitte aus auf (eine Fläche in Papierfarbe mit Loch wächst, nur `transform`;
-  die Linien einzeln zu zeichnen flackerte und ruckelte am Handy, 27.10.), die Nadel pendelt gedämpft auf Norden (gespielt, kein Sensor),
-  "Stadtjagd" und "Prag" steigen auf (wie der Vorspann der Rückblick-Show).
-  Bei 3,6 s misst `introStarten()` das Logo `#app .flag` und die Überschrift
-  `#app .brand h1` und lässt Kompass und Schriftzug in 1 s genau dorthin fliegen;
-  heißt die Überschrift nicht "Stadtjagd" (Teamleitung: Teamname), blendet der
-  Schriftzug aus. Der Rest der Seite kommt von unten (`body.intro-landet`), bei
-  5 s übernimmt das echte Logo. Animiert werden nur `transform` und `opacity`
-  auf eigenen Ebenen (Nadel als eigenes Element), dazu der kleine Ring; die
-  Karte selbst nie.
+- **Ablauf, 4,9 s (seit 22.12.2026 Variante C "Die Route", Friedrichs Wahl aus fünf):** `introRoute()` fliegt über
+  Stadtplan B, eine Linie folgt echten Straßen und Brücken, fünf Marken springen auf, drehen sich zusammen und werden zum
+  Ring des Kompasses. Die Marken sind erfunden und verraten keine Station. Bei 3,75 s misst `introLanden()` das Logo
+  `#app .flag` und die Überschrift `#app .brand h1` und lässt Kompass und Schriftzug in 0,9 s genau dorthin fliegen; heißt
+  die Überschrift nicht "Stadtjagd" (Teamleitung: Teamname), blendet der Schriftzug aus. Der Rest der Seite kommt von
+  unten (`body.intro-landet`). Animiert werden nur `transform` und `opacity`, dazu Linie und Ring; der Stadtplan ist ein
+  einmal gezeichnetes Bild (`introKarte()`) in den Farben der aktuellen Darstellung.
+- **Schlechtes Netz:** Das Intro wartet nach dem Laden höchstens 2 s auf `hintergrund/b.svg` (`INTRO_KARTE_MS`) und läuft
+  sonst auf Papier los. Ist auf dem Server ein anderer Hintergrund als B gewählt, blendet die Karte am Ende um.
 - **Die App wartet nicht:** sie lädt und zeichnet dahinter normal
   (`body.intro`: `#app` unsichtbar). Ein Tipp beendet das Intro sofort
-  (`introEnde()`). "Bewegung reduzieren": nur 1,5 s Überblenden.
+  (`introEnde()`). "Bewegung reduzieren": Logo
+  und Schriftzug stehen, die Seite blendet in 1,2 s ein.
 - **Kopf:** die Ansichten für Teilnehmende zeigen nur Logo und "Stadtjagd",
   ohne Unterzeile ("Anmeldung offen", "Das Spiel läuft" usw. sind weg);
   `brand(sub)` zeigt die Unterzeile nur noch bei der Spielleitung und im
@@ -1377,3 +1376,32 @@ gegen einen Schlüssel, der nur Eingaben für dieses eine Team erlaubt.
   Tabelle, `w5.py` Teile 2 bis 4 auf den Schlüssel umgestellt, Teil 9 (geänderte PIN) auf einer Datenbank ohne
   Schlüssel, neu Teil 10 (Neustart, abgelaufen, fremdes Team, Abmelden, Rückfall, falsche PIN). Mock:
   `admin_notweg`, `notweg_ende`, `window.__NOTWEG`, `__OHNE_NOTWEG`.
+
+---
+
+## 27. Oberfläche in Bewegung, Koffer und Ziffern aus (22.12.2026)
+
+Friedrich hat aus acht Vorschlägen sechs gewählt (Kompass, Kopf und Reiter, Rätsel, Ankommen, Ziffer feiern, Auslosung)
+und am selben Tag den Ablauf geändert: vor Ort keine Koffer und keine Ziffern, gewertet wird die Gesamtzeit, die Plätze
+kommen am nächsten Tag. Der neue Ablauf mit Startgruppen ist **noch nicht gebaut**, siehe
+`docs/superpowers/specs/2026-12-22-startgruppen-konzept.md`. Nur Oberfläche, keine Migration.
+
+- **Schalter `koffer` in `config.js`** (Vorgabe `false`, im Code `KOFFER`): `true` bringt Ziffernreiter, Schloss,
+  Koffer-Code, Platz und Rangliste zurück, bei der Spielleitung auch Ziffernfeld, Koffer-Code und die Texte der
+  Notfallmappe. Die Abschnitte 1 bis 6 beschreiben das Spiel mit Koffern. Die Datenbank kennt den Schalter nicht:
+  Ziffern bleiben gespeichert, `admin_save_station` bekommt die alte mit, `public_state` liefert die Rangliste weiter.
+- **Im Ziel ohne Koffer:** wer die letzte Station gelöst hat (`fertigTeam`, `imZiel`). Das Handy beendet dann GPS und
+  Standortmeldung, die Spielleitung führt das Team nicht mehr unter „Braucht dich“, der Rückblick nimmt die letzte
+  Lösung als Zielzeit. Der Hinweis nach der letzten Station kommt aus `case_hint`, außer er spricht noch von Koffern.
+- **Kopf und Reiter:** `kopfHTML`, `tabsHTML`. Hell/dunkel, Leitung abgeben und Team-Zeichen stehen im Reiter Team.
+- **Kompass:** `kompassScheibeHTML`. Der Bogen zeigt den Weg bis zum Einchecken, gemessen am weitesten Stand für diese
+  Station (`wegAnteil`, `sj.weg`, übersteht ein Neuladen). Die Windrose dreht `setRose`, beides in `liveUpdate`.
+- **Rätsel:** drei Punkte für die Versuche (`punkteHTML`), unter dem Feld steht immer genau eine Zeile.
+- **Bewegung:** `bewegungen()` läuft nach jedem `render()`, vergleicht mit `letzterMoment` und spielt nur, was neu ist.
+  `ankommen()`, `stationFeiern()` und `auslosungZeigen()`; die Bühnen liegen außerhalb von `#app`. So feiern auch die
+  Handys der Mitlesenden, und nach einem Funkloch genau einmal.
+- **Auslosung:** einmal je Handy und Auslosung, gemerkt in `sj.auslosung` (id, Name, Leute), nur vor dem Start und nur für
+  das eigene Team. Lost die Spielleitung neu aus, während die Enthüllung offen ist, zeigt sie sofort das neue Team.
+- **Unabhängige Prüfung am 22.12.2026:** zwölf Funde, alle behoben, die prüfbaren in `ui2212.py` Abschnitt 7 und 8. Offen
+  als bekannte Grenze: `admin_set_settings` kann den Hinweis am Ende nicht leeren, die App sagt das jetzt beim Speichern.
+- **Prüfstand:** `&koffer=1` und `&auslosung=1` in der Adresse, neues Skript `ui2212.py`.

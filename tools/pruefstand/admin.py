@@ -104,7 +104,7 @@ with sync_playwright() as pw:
     pruef(pg.evaluate(REIHEN) == 2, "acht Reiter in zwei Reihen")
     reiter(pg, "settings")
     z = pg.evaluate("[...document.querySelectorAll('.panel h3')].map(h => h.textContent)")
-    pruef(z[:3] == ["Spieldauer und Koffer-Hinweis", "Hintergrund", "Testmodus"] and pg.locator("#a-dauer").count() == 1, f"Reiter Einstellungen: Spieldauer, Hintergrund, Testmodus ({z})")
+    pruef(z[:3] == ["Spieldauer und Hinweis am Ende", "Hintergrund", "Testmodus"] and pg.locator("#a-dauer").count() == 1, f"Reiter Einstellungen: Spieldauer, Hintergrund, Testmodus ({z})")
     reiter(pg, "stations")
     pruef(pg.locator("#a-dauer").count() == 0 and pg.locator("[data-act=a-test]").count() == 0, "Reiter Stationen ohne Einstellungen")
     pg.click(".akopf [data-act=a-start]")

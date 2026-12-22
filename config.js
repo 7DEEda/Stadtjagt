@@ -5,6 +5,9 @@ window.SJ_CONFIG = {
   url: "https://lwdmwklyydhcvnhpjudk.supabase.co",
   key: "sb_publishable_7uEQEkFwi27XJdGLSoso5w_TMxHJYUq",
 
+  // Koffer und Ziffern: true bringt Ziffern, Koffer-Code und Rangliste zurück in die App (SPIEL.md §27).
+  koffer: false,
+
   // Hilfe bei Problemen. Der Knopf öffnet WhatsApp mit einer vorbereiteten
   // Nachricht. Nummer international ohne Pluszeichen und ohne Leerzeichen,
   // deutsche Handynummer 0151 2345678 wird also zu "491512345678".

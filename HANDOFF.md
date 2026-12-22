@@ -2176,7 +2176,8 @@ nur beim allerersten Öffnen eines Handys, 5 Sekunden, ohne Zeile "TSE Teamfahrt
 Ansichten für Teilnehmende ohne Unterzeile ("Anmeldung offen" usw.). Bewegung beginnt 0,5 s nach dem vollständigen
 Laden (Variante 1 "Kreis" aus https://claude.ai/artifact/Tu3XQQFAkTxMruEWBhgppB). Von Claude entschieden: auch Teamleitung,
 Mitglied und Mitlese-Link bekommen es, nie die Spielleitung und die Rückblick-Show; ein Tipp überspringt. Einzelheiten
-SPIEL.md §18, Prüfung `tools/pruefstand/intro.py`. Am echten Handy noch anzusehen (iPhone und Android).
+SPIEL.md §18, Prüfung `tools/pruefstand/intro.py`. Seit 22.12.2026 ersetzt durch Variante C "Die Route" (Zweig
+`ui-leichter-lebendiger`), von Friedrich am eigenen Handy ausgesucht.
 
 ## Save-the-Date-Mail (28.10.2026, nicht im Repo)
 
@@ -2396,6 +2397,10 @@ Wiedersehen in den Website-Daten `sj.intro` löschen oder ein privates Fenster n
 
 **Rollen und Akku (Nachtrag 39, 29.10.2026):** live, siehe gleichnamigen Abschnitt oben; auf echten Handys noch
 nicht getestet.
+
+**Oberfläche in Bewegung, Koffer und Ziffern aus (22.12.2026):** auf dem Zweig `ui-leichter-lebendiger`, siehe
+SPIEL.md §27. Vor einem Spiel mit Startgruppen fehlt noch der Umbau aus
+`docs/superpowers/specs/2026-12-22-startgruppen-konzept.md`: ohne ihn zählt die Zeit für alle ab „Spiel starten“.
 
 **NÄCHSTER SCHRITT:** Rückblick-Show v2: `#/rueckblick/probe` am Beamer (Lesbarkeit
 aus der letzten Reihe, Klicker: jedes Kapitel wartet auf Weiter, F5, B, Alt-Tab,

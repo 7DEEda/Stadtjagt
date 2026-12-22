@@ -241,10 +241,14 @@ function aufbereiten(roh) {
   const tStartVon = t => t.startedAt ? ms(t.startedAt) : t0;
   const starts = [...new Set((st.teams || []).map(tStartVon))].sort((a, b) => a - b);
   let rohPunkte = 0;
+  const zuLoesen = (st.aktiveStationen || st.stations || []).length;   // im Testmodus nur die Teststation
   const teams = (st.teams || []).map((t, i) => {
     const tr = (tr0.teams || []).find(x => x.id === t.id) || { points: [], stations: [] };
     rohPunkte += (tr.points || []).length;
-    const tStart = tStartVon(t), fertigUhr = ms(t.finishedAt);
+    const tStart = tStartVon(t);
+    // Ohne Koffer (config.js, SPIEL.md §27) gibt es keinen Koffer-Code: im Ziel ist, wer die letzte Station gelöst hat
+    const okZeiten = (tr.stations || []).map(s => ms(s.solvedAt)).filter(x => x != null);
+    const fertigUhr = ms(t.finishedAt) ?? (!(window.SJ_CONFIG || {}).koffer && zuLoesen && okZeiten.length >= zuLoesen ? Math.max(...okZeiten) : null);
     // M6: nach dem Koffer-Code (plus 2 min) zählt nichts mehr, weder auf der Karte noch in den Kilometern
     const schluss = Math.min(tEndUhr, fertigUhr != null ? fertigUhr + 2 * MIN : Infinity);
     // Punkte nur aus dem Spiel, nur nahe der Route (1 km), ohne Ausreißer; Genauigkeit, falls die Daten sie tragen

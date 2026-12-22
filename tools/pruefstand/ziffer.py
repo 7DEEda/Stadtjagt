@@ -43,7 +43,7 @@ with sync_playwright() as pw:
     b = pw.chromium.launch(channel="chrome", headless=True)
     pg = b.new_page(viewport={"width": 1180, "height": 820}); pg.set_default_timeout(15000); err = []
     pg.on("pageerror", lambda e: err.append(str(e)))
-    pg.goto("http://127.0.0.1:8814/app.html?szenario=admin-stationen"); pg.wait_for_selector("[data-act=a-edit]")
+    pg.goto("http://127.0.0.1:8814/app.html?koffer=1&szenario=admin-stationen"); pg.wait_for_selector("[data-act=a-edit]")
     st = pg.evaluate("S.admin.state.stations.map(s => ({ id: s.id, pos: s.position, digit: s.digit }))")
     erste, letzte = st[0], st[-1]
     geloest = pg.evaluate(f"S.admin.state.teams.filter(t => (t.solved || 0) >= {erste['pos']}).map(t => t.name)")

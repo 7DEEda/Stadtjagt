@@ -442,7 +442,10 @@ with sync_playwright() as pw:
             pruef(k2[-1]["id"] == "abspann" and k2[-1]["name"] == "Alle Routen" and k2[-1]["fotos"] == 0 and pg2.locator("#rb-oFotos").count() == 0
                   and "Gruppenfoto" not in text(pg2, "#rueckblick"), "ohne Fotos: Abspann mit allen Routen, keine Fotozeile")
             pg2.context.close()
-            pg3 = show(b, "rueckblick-niemand")
+            pg0 = show(b, "rueckblick-niemand")
+            pruef("Kein Team im Ziel" not in pg0.inner_text("body") and "0 von 12 Teams im Ziel" not in pg0.inner_text("body"), "ohne Koffer: im Ziel ist, wer alle Stationen gelöst hat")
+            pg0.close()
+            pg3 = show(b, "rueckblick-niemand&koffer=1")
             k3 = [k["id"] for k in pg3.evaluate("RB.kapitel()")]
             t3 = text(pg3, "#rueckblick")
             pruef(not any(i in k3 for i in ("rangliste", "spalten", "platz1", "sieger")) and k3[-1] == "abspann" and "zeitraffer" in k3,

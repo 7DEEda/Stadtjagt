@@ -147,7 +147,7 @@ with sync_playwright() as pw:
         pruef("team_state" in pg.evaluate("window.__RPC_LOG"), "Teamleitung: der Abruf läuft trotzdem")
         pruef(pg.evaluate("!!document.querySelector('.hochhalten') && document.querySelector('.hochhalten').__mark === 1"), "Teamleitung: Hochhalten bleibt stehen")
         pg.click(".hochhalten")
-        pruef(pg.inner_text(".ftabs [data-tab=team] .badge") == "9", "beim Schließen neu gezeichnet, mit den neuen Daten")
+        pruef("Mitglieder 9" in pg.inner_text("#inhalt"), "beim Schließen neu gezeichnet, mit den neuen Daten")
         pg.click(".kopf [data-act=t-hilfe]")
         pg.evaluate("document.querySelector('.blatt').__mark = 1")
         takt(pg)
@@ -198,7 +198,7 @@ with sync_playwright() as pw:
         pruef(pg.inner_text("#app").count("Richtig") == 1, "Meldung steht genau einmal da")
         pg.close()
         # Koffer ohne Standort: Testmodus nur auf dem Handy, der Prüfstand prüft am Koffer keine Entfernung
-        pg = neu(b, "leitung-koffer")
+        pg = neu(b, "leitung-koffer&koffer=1")
         pg.evaluate("S.team.state.testMode = true; render()")
         pg.click(".ftabs [data-tab=team]")
         pg.fill("#tfin", "371955"); pg.click("#leiste [data-act=t-final]"); pg.wait_for_timeout(600)

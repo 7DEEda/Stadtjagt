@@ -34,7 +34,7 @@ class Leise(http.server.SimpleHTTPRequestHandler):
 PORT = 8866
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", PORT), functools.partial(Leise, directory=str(HIER)))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
-APP = f"http://127.0.0.1:{PORT}/app.html?szenario="
+APP = f"http://127.0.0.1:{PORT}/app.html?koffer=1&szenario="
 fehler, err = [], []
 
 # aus mock.js: Stationen, Ziffern, Lösungen

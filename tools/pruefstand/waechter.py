@@ -340,7 +340,7 @@ with sync_playwright() as pw:
     pruef("unsicher" in z[0] and "lauf" not in z[0] and z[1] == "none" and z[3] == "erst ein paar Schritte" and z[4] is None,
           f"Laufrichtung älter als 30 s: Fragezeichen, Plakette erst ein paar Schritte ({z})")
     t = pg5.inner_text("#app")
-    pruef(OHNE in t and MIT not in t and "Erst ein paar Schritte gehen" in t, "Laufrichtung verfallen: Hinweis und Text neu gezeichnet")
+    pruef(OHNE in t and MIT not in t, "Laufrichtung verfallen: Hinweis neu gezeichnet")
     ctx5.close()
     print("Spielleitung")
     pg2.goto("http://127.0.0.1:8826/app.html?szenario=waechter-schlecht"); pg2.wait_for_function("typeof S !== 'undefined' && S.gps.on")

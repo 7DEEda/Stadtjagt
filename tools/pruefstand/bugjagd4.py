@@ -43,7 +43,7 @@ class Leise(http.server.SimpleHTTPRequestHandler):
 PORT = 8879
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", PORT), functools.partial(Leise, directory=str(HIER)))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
-APP = f"http://127.0.0.1:{PORT}/app.html?szenario="
+APP = f"http://127.0.0.1:{PORT}/app.html?koffer=1&szenario="
 NUR = {int(x) for x in sys.argv[1:] if x.isdigit()}
 an = lambda n: not NUR or n in NUR  # noqa: E731
 fehler, err = [], []

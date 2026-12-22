@@ -101,10 +101,11 @@ für Lesetext.
 | `--fs-xs` | 13 px | Kartenbeschriftungen (Lücken, Stationsschilder), Zeitachse am Tablet |
 | `--fs-s` | 15 px | Nebentext (`.small`), Meldungen, kleine Knöpfe, Chips, Tabellenköpfe |
 | `--fs-m` | 17 px | Fließtext, Eingabefelder (nie kleiner als 16 px, sonst zoomt iOS) |
-| `--fs-l` | 19 px | Ortshinweis, Rätsel, Hauptknopf, h3 |
+| `--fs-l` | 19 px | lange Rätsel, Hauptknopf, h3 |
 | `--fs-xl` | 24 px | h2, Stationsname, verschlüsselter Name, Zeiten am Tablet |
 | `--fs-xxl` | 32 px | h1, Teamname |
 | `--fs-zahl` | 38 px, ab 700 px Breite 56 px | Entfernung, Countdown, Teamkarte |
+| `--fs-raetsel` | 26 px | das Rätsel; ab 180 Zeichen `--fs-l`, damit es ohne Scrollen passt |
 | `--fs-rad` | 32 px | Ziffernräder |
 | `--fs-schild` | 48 px | Team-Zeichen zum Hochhalten, Platz-Zeichen am Ende |
 
@@ -129,6 +130,7 @@ um (`white-space: nowrap`), nur davor.
 - **Radien:** 14 px Panels, 10 px Knöpfe und Eingabefelder, 8 px Ziffernräder
   und Bilder, 99 px Chips. Andere Werte nicht neu einführen.
 - **Schatten:** nur für Dinge, die über der Seite liegen.
+  - Kompassscheibe: `0 8px 24px rgba(17,17,17,.12)`
   - Dialog: `0 12px 32px rgba(17,17,17,.28), 0 2px 6px rgba(17,17,17,.12)`
   - Marker und Griffe auf der Karte: `0 1px 4px rgba(0,0,0,.4)`
   - Panels haben keinen Schatten, nur den 1-px-Rand `--line`.
@@ -142,13 +144,18 @@ um (`white-space: nowrap`), nur davor.
 
 | Regel | Wert |
 |---|---|
-| Dauer | 160 ms für Einblenden, Zustandswechsel, Nadel |
-| Kurve | `cubic-bezier(.32,.72,.4,1)` |
-| Bedeutung | jede Bewegung sagt etwas: Nadel = Richtung, Einrasten = Buchstabe gefunden, Puls = neue Ziffer |
-| Dauerbewegung | nur Nadeln, Parallax, das Flimmern verschlüsselter Zeichen, die Acht beim Einmessen und der Drehhinweis |
+| Kleine Wechsel | 160 ms, `cubic-bezier(.32,.72,.4,1)`: Einblenden, Farbe, Druck auf einen Knopf |
+| Gleiten | 320 bis 560 ms, `--kurve`: Reiter, aufsteigende Karten |
+| Ankommen | 380 bis 420 ms, `--feder`: Stempel, Zahl in der Feier |
+| Große Momente | höchstens 5 s und nur drei: Auslosung, eingecheckt, Station geschafft |
+| Bedeutung | jede Bewegung sagt etwas: Bogen = geschaffter Weg, Rose = Himmelsrichtung, Schütteln = falsch |
+| Dauerbewegung | nur Nadeln und Windrose, Parallax, das Flimmern verschlüsselter Zeichen, die Acht beim Einmessen und der Drehhinweis |
 | Bewegung reduzieren | alles davon schaltet ab (`prefers-reduced-motion`), die Information bleibt |
 
-Nicht animieren: Breite und Höhe (Layout springt), Seitenwechsel.
+- Das Stylesheet zeigt immer den Endzustand, die Bewegung kommt davor (Web Animations API). Bricht sie ab, ist alles fertig.
+- Nur Ereignisse bewegen etwas, nie ein Neuzeichnen: `bewegungen()` vergleicht mit dem letzten Stand.
+- Ein Tipp beendet jede Bühne sofort. Nichts blockiert eine Eingabe.
+- Animiert werden `transform`, `opacity`, `clip-path` und Strichmuster, nie Breite oder Höhe.
 
 ---
 
@@ -160,15 +167,19 @@ Nicht animieren: Breite und Höhe (Layout springt), Seitenwechsel.
 | **Nebenknopf** | `.btn.alt` | transparent, Rand 1,5 px, Schrift `--ink` |
 | **Kleiner Knopf** | `.btn.sm` | 15 px, 44 px hoch (Tablet 48 px), 8 px Abstand |
 | **Gefahr** | `.btn.warn` | `--err-btn`, Schrift weiß; nur im Bestätigungsdialog oder Lösch-Bereich |
-| **Weit weg** | `.btn.weit` | Nebenknopf-Optik mit Restentfernung, wird im Radius zum Hauptknopf |
+| **Weit weg** | `.btn.weit` | Nebenknopf-Optik mit Restentfernung, füllt sich mit dem Weg, wird im Radius zum Hauptknopf |
 | **Beschäftigt** | `[aria-busy=true]` | Text aus `data-wait` („Wird geprüft …“), bleibt farbig, nicht grau |
 | **Link** | `.link` | unterstrichen, `--muted`, 44 px Trefferfläche |
 | **Panel** | `.panel` | `--card`, Rand `--line`, Radius 14 px, Innenabstand 16 px |
 | **Meldung** | `.msg.ok/.err/.info/.warn` | steht direkt am Auslöser (Fehler unter dem Knopf, Erfolg oben im Panel) |
 | **Chip** | `.chip` | Status kurz („Läuft“, „Noch 1:47 h“); live in Orange |
-| **Ziffernschloss** | `.lock .wheel` | 6 Räder in `--ink`, sechstes abgesetzt und gestrichelt (Schlussziffer), neue Ziffer pulsiert |
+| **Ziffernschloss** | `.lock .wheel` | nur mit `koffer: true`; 6 Räder in `--ink`, sechstes abgesetzt und gestrichelt (Schlussziffer), neue Ziffer pulsiert |
 | **Route** | `.route` | Punkte 1 bis 5, erledigt orange, jetzt mit orangem Ring, offen mit `--feld`-Ring |
-| **Kompass** | `.compass` | Ring, orange Nadel, Entfernung daneben groß; Fragezeichen, solange keine Richtung. Folgt der Pfeil der Laufrichtung statt dem Kompass: Nadel nur als gestrichelter Umriss, Ring gestrichelt (`.compass.lauf`), Plakette `.kchip` „nach Laufrichtung“ (sonst „Kompass“) |
+| **Kompass** | `.compass.gross` | der Bildschirm unterwegs: Scheibe bis 312 px (Tablet 400 px), schrumpft bis 208 px, wenn eine Meldung darüber steht. Außen der Weg bis zum Einchecken, dann die Windrose, der orange Pfeil, in der Mitte die Entfernung. Keine Richtung: Fragezeichen, Ring gestrichelt. Folgt der Pfeil der Laufrichtung: Pfeil nur als gestrichelter Umriss (`.lauf`), Plakette `.kchip` |
+| **Kopf** | `.kopf .k1`, `.etappen` | eine Zeile: Tier in Teamfarbe, Name und Station, Restzeit, Hilfe; darunter ein Strich je Station |
+| **Reiter** | `.ftabs` | 64 px hoch, die Pille gleitet zum gewählten Reiter |
+| **Versuche** | `.punkte` | drei Punkte, ein Fehlversuch wird zum roten Ring; der Satz unter dem Feld sagt dasselbe in Worten |
+| **Bühne** | `#buehne` | ganzer Bildschirm außerhalb von `#app`, für Auslosung und „Station geschafft“ |
 | **Verschlüsselter Name** | `.geheim` | `--mono`, feste Zellen (0,64 em breit, 1,2 em hoch); offen in Orange, eingerastet in `--ink`, Fortschrittsbalken |
 | **Dialog** | `.overlay .dialog` | oben ausgerichtet, scrollbar, Radius 14 px, Innenabstand 24 px, immer mit sichtbarem Abbrechen |
 | **Hochformat-Hinweis** | `.quer` | Handy mit Notch dreht sich im Uhrzeigersinn, Pfeil gleiche Richtung |
