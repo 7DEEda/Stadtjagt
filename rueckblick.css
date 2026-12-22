@@ -168,16 +168,17 @@
 #rueckblick .sp-karte .kf{fill:var(--anon);stroke:var(--ring);stroke-width:3}
 #rueckblick .sp-karte .kfr{font-size:22px;fill:var(--paper)}
 #rueckblick .sp-karte .kti{font:20px var(--emoji)}
-#rueckblick .sp-team{display:flex;align-items:center;gap:24px;margin-top:24px;align-self:stretch;min-height:128px;min-width:0}
+#rueckblick .sp-team{display:flex;align-items:center;justify-content:center;gap:24px;margin-top:24px;align-self:stretch;min-height:128px;min-width:0}
 #rueckblick .sp-kreis{position:relative;width:128px;height:128px;flex:none}
 #rueckblick .sp-kreis > div{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center}
 #rueckblick .sp-kreis .fr{background:var(--anon);color:var(--paper);font:700 72px/1 var(--head);border:6px solid var(--ring)}
 #rueckblick .sp-kreis .ti{font:76px/1 var(--emoji);border:6px solid var(--ring);box-shadow:0 0 0 1px var(--line);opacity:0}
 #rueckblick .sp-ring{position:absolute;inset:0;border-radius:50%;border:6px solid var(--c);opacity:0;pointer-events:none}
 #rueckblick .sp-team .n{font:700 var(--bs-l)/1.15 var(--head);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;opacity:0;transform-origin:0 60%}
-#rueckblick .sp-m{font:500 var(--bs-xs)/1.3 var(--body);margin-top:14px;align-self:stretch;opacity:0;min-height:calc(3 * 1.3 * var(--bs-xs))}
+#rueckblick .sp-m{font:500 var(--bs-xs)/1.3 var(--body);margin-top:14px;align-self:stretch;text-align:center;text-wrap:balance;opacity:0;min-height:calc(3 * 1.3 * var(--bs-xs))}
 #rueckblick .sp-blitz{position:absolute;inset:-20px;border-radius:14px;opacity:0;pointer-events:none;z-index:-1}   /* hinter Text und Karte */
 #rueckblick .sp-toen{position:absolute;inset:0;opacity:0;pointer-events:none}
+#rueckblick .sp-konfetti{position:absolute;inset:0;width:1920px;height:1080px;pointer-events:none}
 /* Noch im Rennen: die verdeckten Teams unten in einer Reihe (alphabetisch); beim Aufdecken fliegt das Team in seine Spalte */
 #rueckblick .sp-rest{position:absolute;left:0;top:0;width:80px;height:80px;z-index:3;will-change:transform,opacity}
 #rueckblick .sp-rest .b{width:80px;height:80px;border-radius:50%;display:grid;place-items:center;font:46px/1 var(--emoji);border:4px solid var(--ring);box-shadow:0 0 0 1px var(--line)}
@@ -205,7 +206,8 @@
 #rueckblick .sg-platz{width:460px;display:flex;flex-direction:column;align-items:center;will-change:transform,opacity}
 #rueckblick .sg-platz .b{width:168px;height:168px;border-radius:50%;display:grid;place-items:center;font:100px/1 var(--emoji);border:8px solid var(--ring);box-shadow:0 0 0 1px var(--line)}
 #rueckblick .sg-platz .n{font:700 var(--bs-l)/1 var(--head);margin-top:20px;white-space:nowrap}
-#rueckblick .sg-platz .stufe{width:100%;margin-top:24px;background:var(--card);border:1px solid var(--line);border-top:12px solid var(--c);border-radius:8px 8px 0 0;display:grid;place-items:start center;padding-top:28px}
+#rueckblick .sg-platz .sockel{width:100%;margin-top:24px;overflow:hidden}
+#rueckblick .sg-platz .stufe{height:100%;background:var(--c);border-radius:14px 14px 0 0;display:grid;place-items:start center;padding-top:24px;will-change:transform}
 #rueckblick .sg-platz .stufe .emo{font-size:104px;line-height:1}
 #rueckblick .sg-summe{position:absolute;left:0;right:0;text-align:center;font:600 var(--bs-m) var(--head);color:var(--muted);white-space:nowrap}
 

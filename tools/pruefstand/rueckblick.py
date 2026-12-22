@@ -11,7 +11,7 @@ K4, K5, K14), 4 Kapitel (Ablauf, S17), 5 Aufbereiten (M6, M7, S14, S15, S16, S17
 Schutz (M1, M2, M3, M8, S9, S11, Rand), 7 Schutz vor dem Neuzeichnen, 8 Läuft ohne Netz (Karte, Schriften, Version),
 9 Auswahl von Fotos und Fehler beim Laden, 10 Bühne (Schrift, Rand, Striche, Bildschirmfotos 1920x1080 und 1280x720,
 hell und dunkel), 11 Probe, 12 Verlassen (M5), 13 Bildrate (auch mit echter GPS-Dichte), 14 Awards gegen eine
-unabhängige Rechnung in Python.
+unabhängige Rechnung in Python, 15 Feinschliff der Siegerehrung.
 Spiel (app.html mit mock.js, Port 8864). Das Ergebnis steht VOR dem Schließen (Chrome 155 hängt sonst, siehe
 abschluss.py). Im Vordergrund mit Timeout aufrufen, etwa `timeout 590 python tools/pruefstand/rueckblick.py`.
 Bildschirmfotos nach tools/pruefstand/shots oder in den Ordner aus der Umgebungsvariablen RB_SHOTS.
@@ -1029,13 +1029,28 @@ with sync_playwright() as pw:
             if sz == "rueckblick-dicht":
                 pruef(info["roh"] >= 12 * 4000 * 0.9, f"dichte Probedaten: {info['roh'] / 11:.0f} Punkte je Team mit GPS")
             pg.click("#rb-oStart"); pg.wait_for_function("RB.zustand().phase === 'show'")
-            for kid, ab in (("zeitraffer", 3000), ("zeitraffer", 35000), ("zeitraffer", 60000), ("award2", 1000), ("rangliste", 1500), ("spalten", 200), ("platz1", "nach"), ("abspann", 3000)):
+            for kid, ab in (("zeitraffer", 3000), ("zeitraffer", 35000), ("zeitraffer", 60000), ("award2", 1000), ("rangliste", 1500), ("spalten", 200), ("platz1", 3400), ("platz1", "nach"), ("abspann", 3000)):
                 pg.evaluate(f"RB.starten('{kid}', {json.dumps(ab)})")
                 pg.wait_for_timeout(400)
                 m = pg.evaluate(f"({FPS})(2500)")
                 ok = m["fps"] >= 50
                 pruef(ok, f"{sz} {kid} ab {ab}: {m['fps']:.0f} Bilder/s (schlimmstes Bild {m['schlimm']:.0f} ms)")
             pg.context.close()
+
+    # ------------------------------------------------------------------ 15
+    if an(15):
+        print("Gruppe 15: Feinschliff der Siegerehrung (22.12.2026)")
+        pg = show(b, "rueckblick")
+        pg.click("#rb-oStart"); pg.wait_for_function("RB.zustand().phase === 'show'")
+        s = pg.evaluate("(() => { RB.zeige('sieger', 2300); return [document.querySelector('.sg-summe').textContent, [...document.querySelectorAll('.sg-platz')].every(d => { const e = d.querySelector('.emo').getBoundingClientRect(), k = d.querySelector('.sockel').getBoundingClientRect(); return e.bottom < k.bottom - 4; })]; })()")
+        pruef("NaN" not in s[0] and "km" in s[0], f"Siegerbild: {s[0]}")
+        pruef(s[1], "jede Medaille steht ganz auf ihrer Stufe")
+        mitte = """(id, t) => { RB.zeige(id, t); return [...document.querySelectorAll('.sp-spalte')].map(c => { const a = c.getBoundingClientRect(), k = c.querySelector('.sp-kreis').getBoundingClientRect(); return Math.abs(a.left + a.width / 2 - k.left - k.width / 2); }); }"""
+        pruef(max(pg.evaluate(f"({mitte})('spalten', 5000)")) < 1, "verdeckte Teams stehen mittig in ihrer Spalte")
+        pruef(pg.evaluate("(() => { RB.zeige('platz1', 4200); const c = document.querySelector('.szene:last-child .sp-konfetti'), x = c.getContext('2d').getImageData(0, 0, 1920, 1080).data; let n = 0; for (let i = 3; i < x.length; i += 4) n += x[i] > 0; return n; })()") > 500, "Platz 1: Konfetti fliegt")
+        pruef(pg.evaluate("(() => { RB.zeige('platz1', 7800); return document.querySelector('.szene:last-child .sp-konfetti').style.display; })()") == "none", "Platz 1: danach ist die Fläche aus")
+        pruef(pg.evaluate("(() => { RB.zeige('platz2', 3000); return document.querySelectorAll('.szene:last-child .sp-konfetti').length; })()") == 0, "Platz 2 ohne Konfetti")
+        pg.context.close()
 
     pruef(not err, f"keine Skriptfehler {err[:2]}")
     pruef(not fremd, f"keine Anfrage an fremde Rechner {fremd[:2]}")

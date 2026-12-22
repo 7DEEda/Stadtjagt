@@ -2404,6 +2404,8 @@ SPIEL.md §28. Zuerst die Migration `20261222120000_startgruppen.sql`, danach `p
 
 **Spielleitung auf dem neuen Stand (22.12.2026):** am selben Tag live gestellt, siehe SPIEL.md §29.
 
+**Feinschliff der Siegerehrung (22.12.2026):** am selben Tag live gestellt, siehe SPIEL.md §30. Am Beamer noch nicht angesehen.
+
 **Oberfläche in Bewegung, Koffer und Ziffern aus (22.12.2026):** live seit 22.12.2026 (`43b5c4a`), siehe
 SPIEL.md §27.
 

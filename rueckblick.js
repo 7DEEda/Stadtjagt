@@ -694,10 +694,12 @@ function zeichneKarte(T, kam, modus) {
   const osm = $("#rb-osm"); if (osm) osm.hidden = !(D.osmQuelle && K[Z.i] && K[Z.i].id === "abspann" && Z.phase === "show");
   const sx = p => [(p[0] - vx) * s, (p[1] - vy) * s];
   // Marken und Ortsnamen nur, solange sie ganz im Bild stehen: kein halber Name am Rand, keiner außerhalb der Bühne
-  stEl.forEach(e => { const q = sx(e.xy); e.g.setAttribute("transform", `translate(${q[0].toFixed(1)} ${q[1].toFixed(1)})`);
-    const weg = q[0] < 32 || q[0] > 1888 || q[1] < 32 || q[1] > 1048 ? "none" : ""; if (e.g.style.display !== weg) e.g.style.display = weg; });
-  namenEl.forEach(n => { const q = sx(n.xy); n.tx.setAttribute("x", q[0].toFixed(0)); n.tx.setAttribute("y", q[1].toFixed(0));
-    const weg = q[0] < 90 || q[0] > 1830 || q[1] < 60 || q[1] > 1020 ? "none" : ""; if (n.tx.style.display !== weg) n.tx.style.display = weg; });
+  // und auf den letzten Pixeln davor blenden sie weich aus, statt von einem Bild zum nächsten zu verschwinden
+  const uhrKasten = K[Z.i] && K[Z.i].art === "karte";   // Ortsnamen weichen auch dem Kasten mit der Laufzeit oben rechts, er schnitt sie ab
+  const rand = (e, q, rx, ry, weich, frei = 1e9) => { const o = glatt(Math.min(frei, q[0] - rx, 1920 - rx - q[0], q[1] - ry, 1080 - ry - q[1]) / weich), weg = o <= 0 ? "none" : "", op = o >= 1 ? "" : o.toFixed(2);
+    if (e.style.display !== weg) e.style.display = weg; if (e.style.opacity !== op) e.style.opacity = op; };
+  stEl.forEach(e => { const q = sx(e.xy); e.g.setAttribute("transform", `translate(${q[0].toFixed(1)} ${q[1].toFixed(1)})`); rand(e.g, q, 32, 32, 24); });
+  namenEl.forEach(n => { const q = sx(n.xy); n.tx.setAttribute("x", q[0].toFixed(1)); n.tx.setAttribute("y", q[1].toFixed(1)); rand(n.tx, q, 90, 60, 40, uhrKasten ? Math.max(1340 - q[0], q[1] - 200) : 1e9); });
   D.teams.forEach(t => {
     const e = teamEl[t.id], zeigen = modus.spuren === "alle" || modus.spuren === t;
     const anz = zeigen ? "" : "none"; if (e.g.style.display !== anz) e.g.style.display = anz;
@@ -729,7 +731,7 @@ function zeichneKarte(T, kam, modus) {
       const dl = Math.hypot(q[0] - o[0], q[1] - o[1]) || 1, ux = (q[0] - o[0]) / dl, uy = (q[1] - o[1]) / dl;
       an.setAttribute("x1", (o[0] + ux * 38).toFixed(1)); an.setAttribute("y1", (o[1] + uy * 38).toFixed(1));
       an.setAttribute("x2", (q[0] - ux * 32).toFixed(1)); an.setAttribute("y2", (q[1] - uy * 32).toFixed(1));
-      an.style.opacity = dl > 75 ? w.toFixed(2) : "0";
+      an.style.opacity = (w * Math.min(1, Math.max(0, (dl - 70) / 46))).toFixed(2);
     } else if (an.style.opacity !== "0") an.style.opacity = "0";
     // Station gelöst: der Kopf springt kurz auf (1,4 s Kapitelzeit nach dem Lösen), der Ring dazu kommt aus pulse()
     const geloest = !ruhig && zr ? t.sts.map(x => x.ok).filter(o => o && o <= T).pop() : null;
@@ -872,6 +874,8 @@ function szeneBauen() {
 // Mittelpunkt eines Elements in Bühnen-Pixeln (die Bühne ist skaliert)
 function mitteAufBuehne(x) { const B = $("#rb-buehne").getBoundingClientRect(), r = x.getBoundingClientRect(), sk = B.width / 1920;
   return [(r.left + r.width / 2 - B.left) / sk, (r.top + r.height / 2 - B.top) / sk]; }
+// Verdeckt steht der Kreis in der Mitte der Spalte; erst beim Aufdecken rückt er nach links und macht dem Namen Platz
+function spaltenMitte(c) { const kr = c.querySelector(".sp-kreis"), schub = c.offsetWidth / 2 - (kr.offsetLeft + kr.offsetWidth / 2), z = mitteAufBuehne(kr); return { schub, ziel: [z[0] + schub, z[1]] }; }
 // Einmal je Szene die Teile suchen, die zeichnen() je Bild setzt
 function elemente(k, s) {
   const q = x => s.querySelector(x), qa = x => [...s.querySelectorAll(x)];
@@ -883,12 +887,13 @@ function elemente(k, s) {
   if (k.art === "rangliste") return { kopf: q(".rl-kopf"), netz: q(".rl-netz"), zeilen: qa(".rl-zeile").map((row, i) => {
     const t = k.zeilen[i]; return { row, i, t, fr: row.querySelector(".fr"), ti: row.querySelector(".ti"), n: row.querySelector(".n"),
       baender: [...row.querySelectorAll(".band")], z: t.place ? ziffern(t) : "", st: null, dif: row.querySelector(".dif") }; }) };
-  if (k.art === "spalten") return { toen: q(".sp-toen"), spalten: qa(".sp-spalte").map(c => {
+  if (k.art === "spalten") return { toen: q(".sp-toen"), konfetti: q(".sp-konfetti"), spalten: qa(".sp-spalte").map(c => {
     const t = k.sp.folge.find(x => x.place === +c.dataset.p), grau = c.querySelector(".grau");
     return { el: c, t, grau, len: grau.getTotalLength() || 1, farbe: c.querySelector(".farbe"), kopf: c.querySelector(".mk"), mkt: c.querySelector(".mkt"),
       fr: c.querySelector(".sp-kreis .fr"), ti: c.querySelector(".sp-kreis .ti"), n: c.querySelector(".sp-team .n"), m: c.querySelector(".sp-m"),
-      blitz: c.querySelector(".sp-blitz"), ringe: [...c.querySelectorAll(".sp-ring")], ziel: mitteAufBuehne(c.querySelector(".sp-kreis")) }; }),
+      blitz: c.querySelector(".sp-blitz"), ringe: [...c.querySelectorAll(".sp-ring")], kreis: c.querySelector(".sp-kreis"), ...spaltenMitte(c) }; }),
     rest: qa(".sp-rest").map(e => ({ el: e, t: k.rest.find(t => t.place === +e.dataset.p), name: e.querySelector("span") })) };
+  if (k.art === "sieger") return { summe: q(".sg-summe"), plaetze: qa(".sg-platz").map(d => ({ p: d.dataset.p, kreis: d.querySelector(".b"), name: d.querySelector(".n"), stufe: d.querySelector(".stufe") })) };
   if (k.art === "abspann") return { rolle: q(".rolle"), bloecke: qa(".rblock").map(b => ({ b, n: -1 })), karte: q(".ab-karte") };
   return {};
 }
@@ -1009,6 +1014,7 @@ function spaltenHTML(k) {
   k.restY = oben + hoehe + 32 + 40;
   return `<div class="schleier dicht"></div>${k.auf.some(a => a.gross) && p1 ? `<div class="sp-toen" style="background:${p1.farbe}"></div>` : ""}
     ${k.rest.map(t => `<div class="sp-rest" data-p="${t.place}"><div class="b" style="background:${t.farbe}">${t.emoji}</div><span>${esc(t.name)}</span></div>`).join("")}
+    ${k.auf.some(a => a.gross) ? '<canvas class="sp-konfetti" width="1920" height="1080"></canvas>' : ""}
     <div class="sp-netz" style="top:${oben.toFixed(0)}px">${folge.map(t => { const pf = t.pts.length ? t.pts.map(q => px([q.x, q.y])) : [sx], d = pfad(pf), e = pf[pf.length - 1];
       return `<div class="sp-spalte" data-p="${t.place}"><div class="sp-blitz" style="background:${t.farbe}"></div>
         <div class="sp-platz"><span class="emo">${MEDAILLE[t.place - 1]}</span>Platz ${t.place}</div>
@@ -1024,11 +1030,11 @@ function spaltenHTML(k) {
 // Bühnen-Pixel, die unten für die feste Leiste frei bleiben müssen (skalieren() setzt --unten)
 const untenFrei = () => parseFloat(getComputedStyle($("#rb-buehne")).getPropertyValue("--unten")) || 0;
 function siegerHTML() {
-  const top = [2, 1, 3].map(p => D.rang.find(t => t.place === p)).filter(Boolean), H = { 1: 300, 2: 210, 3: 150 };
+  const top = [2, 1, 3].map(p => D.rang.find(t => t.place === p)).filter(Boolean), H = { 1: 300, 2: 220, 3: 160 };
   const mitte = (1080 - untenFrei()) / 2, block = 168 + 20 + 72 + 24 + 300, ganz = block + 40 + 58, oben = mitte - ganz / 2;
   return `<div class="schleier dicht"></div>
     <div class="sg-podest" style="top:${oben}px;height:${block}px">${top.map(t => `<div class="sg-platz" data-p="${t.place}"><div class="b" style="background:${t.farbe}">${t.emoji}</div>
-      <div class="n">${esc(t.name)}</div><div class="stufe" style="--c:${t.farbe};height:${H[t.place]}px"><span class="emo">${MEDAILLE[t.place - 1]}</span></div></div>`).join("")}</div>
+      <div class="n">${esc(t.name)}</div><div class="sockel" style="height:${H[t.place]}px"><div class="stufe" style="--c:${t.farbe}"><span class="emo">${MEDAILLE[t.place - 1]}</span></div></div></div>`).join("")}</div>
     <div class="sg-summe" style="top:${oben + block + 40}px">${D.teams.length} Teams, zusammen ${km(fakten().km)} gelaufen</div>`;
 }
 // Award: Symbol, Titel und Wert links, darunter das Team; im Auftakt die Symbole aller Awards in einer Reihe
@@ -1151,9 +1157,12 @@ function zeichnen() {
   if (k.art === "spalten") { zeichneKarte(D.tEnd, kam, { spuren: "keine", koepfe: false }); spaltenZeichnen(k, L); }
   if (k.art === "sieger") {
     zeichneKarte(D.tEnd, kam, { spuren: "alle", koepfe: false });
-    const ab = { 3: 200, 2: 450, 1: 750 };
-    s.querySelectorAll(".sg-platz").forEach(d => { const v = ein(L, ab[d.dataset.p] || 0, 560); d.style.opacity = v; d.style.transform = `translateY(${(1 - v) * 40}px)`; });
-    s.querySelector(".sg-summe").style.opacity = ein(L, 1300, 600);
+    // das Podest wächst aus dem Boden, 3, 2, 1; oben angekommen springt der Kreis des Teams auf
+    const ab = { 3: 150, 2: 500, 1: 900 };
+    e.plaetze.forEach(x => { const a0 = ab[x.p] || 0, v = ein(L, a0, 620), a = ein(L, a0 + 380, 220);
+      x.stufe.style.transform = `translateY(${((1 - v) * 101).toFixed(2)}%)`;
+      x.kreis.style.opacity = a.toFixed(3); x.kreis.style.transform = `scale(${spring((L - a0 - 380) / 520).toFixed(4)})`; gleitet(x.name, ein(L, a0 + 480, 320)); });
+    e.summe.style.opacity = ein(L, 1700, 450).toFixed(3);
   }
   if (k.art === "abspann") {
     // die Rolle läuft ohne Ende; ohne Fotos steht die Karte mit allen Routen
@@ -1222,6 +1231,21 @@ function rangZeichnen(k, L0) {
     z.row.style.background = g > .2 ? `color-mix(in srgb, ${z.t.farbe} ${g.toFixed(1)}%, transparent)` : "";
   });
 }
+// Platz 1: ein Wurf Konfetti aus dem Kreis des Siegerteams, einmal, 3,2 s. Jedes Bild ergibt sich allein aus der Zeit, damit
+// Pause und Sprünge stimmen; danach bleibt die Fläche leer und kostet nichts
+const KONFETTI_MS = 3200;
+let konfettiTeile = null;
+function konfettiZeichnen(c, t, ort, farbe) {
+  if (ruhig || t < 0 || t > KONFETTI_MS) { if (c._voll) { c.width = c.width; c._voll = false; } if (c.style.display !== "none") c.style.display = "none"; return; }
+  if (c.style.display) c.style.display = "";
+  if (!konfettiTeile) { const r = zufall(7); konfettiTeile = Array.from({ length: 150 }, (_, i) => { const w = -Math.PI / 2 + (r() - .5) * 2.5, v = 900 + r() * 1100;
+    return { vx: Math.cos(w) * v, vy: Math.sin(w) * v, b: 12 + r() * 12, h: 8 + r() * 8, d: (r() - .5) * 14, k: 5 + r() * 7, p: r() * 6, f: i % 3 }; }); }
+  const x = c.getContext("2d"), s = t / 1000, css = getComputedStyle(root), farben = [farbe, css.getPropertyValue("--flag").trim(), css.getPropertyValue("--ink").trim()], brems = (1 - Math.exp(-2.2 * s)) / 2.2;
+  x.clearRect(0, 0, 1920, 1080); c._voll = true; x.globalAlpha = 1 - glatt((t - KONFETTI_MS + 900) / 900);
+  for (const p of konfettiTeile) { const px = ort[0] + p.vx * brems, py = ort[1] + p.vy * brems + 260 * s * s; if (py > 1100) continue;
+    x.setTransform(1, 0, 0, 1, px, py); x.rotate(p.p + p.d * s); x.scale(1, Math.cos(p.p + p.k * s)); x.fillStyle = farben[p.f]; x.fillRect(-p.b / 2, -p.h / 2, p.b, p.h); }
+  x.setTransform(1, 0, 0, 1, 0, 0);
+}
 // Spalten: im ersten Kapitel kommen sie nacheinander und die drei Wege zeichnen sich grau, jeder so schnell wie das Team
 // war (der schnellste ist zuerst fertig); in den Aufdeck-Kapiteln treten die anderen Spalten zurück, der "?"-Kreis
 // atmet im Halt und zittert nach Weiter, dann Blitz, Tier, Name, Route in Farbe, Mitglieder. Platz 1: Bühne tönt sich,
@@ -1245,8 +1269,9 @@ function spaltenZeichnen(k, L) {
     const ta = ruhig ? +auf : glatt(d0 / 220);
     c.fr.style.opacity = (1 - ta).toFixed(3); c.fr.style.transform = `scale(${sk.toFixed(4)})`;
     c.ti.style.opacity = ta.toFixed(3); c.ti.style.transform = `scale(${(auf ? spring(d0 / 520) : .85).toFixed(4)})`;
-    c.n.style.opacity = (ruhig ? +auf : glatt((d0 - 150) / 250)).toFixed(3);
-    if (a && a.gross) c.n.style.transform = `scale(${(ruhig || !auf ? 1 : 1.15 - .15 * glatt((d0 - 150) / 700)).toFixed(4)})`;
+    c.kreis.style.transform = `translateX(${(c.schub * (1 - (ruhig ? +auf : glatt((d0 - 120) / 480)))).toFixed(1)}px)`;
+    c.n.style.opacity = (ruhig ? +auf : glatt((d0 - 380) / 260)).toFixed(3);
+    if (a && a.gross) c.n.style.transform = `scale(${(ruhig || !auf ? 1 : 1.15 - .15 * glatt((d0 - 380) / 600)).toFixed(4)})`;
     c.m.style.opacity = (ruhig ? +auf : glatt((d0 - 500) / 400)).toFixed(3);
     c.blitz.style.opacity = ruhig || !auf ? 0 : (.35 * (1 - glatt(d0 / 600))).toFixed(3);
     const rf = ruhig ? +auf : glatt((d0 - 200) / 1400);
@@ -1272,6 +1297,7 @@ function spaltenZeichnen(k, L) {
     r.el.style.opacity = op.toFixed(3); r.name.style.opacity = nm.toFixed(3);
     r.el.style.transform = `translate(${(tx - 40).toFixed(1)}px,${(ty - 40).toFixed(1)}px) scale(${sk.toFixed(3)})`;
   });
+  if (e.konfetti) { const a = k.auf.find(x => x.gross), c = a && e.spalten.find(z => z.t.place === a.platz); if (c) konfettiZeichnen(e.konfetti, L - a.enth, c.ziel, c.t.farbe); }
   if (e.toen) { const p1 = k.auf.find(x => x.gross), danach = k.auf[1];
     e.toen.style.opacity = p1 ? (.14 * ein(L, p1.enth, 900) * (danach ? 1 - ein(L, danach.ab, 600) : 1)).toFixed(3) : 0; }
 }

@@ -971,10 +971,10 @@ den Rückblick, gesteuert von der Spielleitung. Keine neue RPC, keine Migration.
 - **Ablauf am Abend:** Vorbereiten und „Fotos durchsehen“ am Laptop, bevor der
   Beamer gespiegelt wird; Rückblick vor dem Essen mit Netz laden, Tab offen
   lassen; „Standortdaten löschen“ erst nach der Show, danach die Fotos.
-- **Prüfen:** `tools/pruefstand/rueckblick.py` (14 Gruppen: Texte, Sperren und
+- **Prüfen:** `tools/pruefstand/rueckblick.py` (15 Gruppen: Texte, Sperren und
   PIN, Laden, Kapitel, Aufbereiten, Tasten und Schutz, Neuzeichnen, ohne Netz,
   Fotos, Bühne 1920x1080 und 1280x720 hell und dunkel, Probe, Verlassen,
-  Bildrate, Awards gegen eine Rechnung in Python; Bildschirmfotos nach `RB_SHOTS`
+  Bildrate, Awards gegen eine Rechnung in Python, Feinschliff §30; Bildschirmfotos nach `RB_SHOTS`
   oder `tools/pruefstand/shots`). Szenarien `rueckblick*` in `mock.js`, darunter
   `rueckblick-dicht` (6.000 Punkte je Team) und `rueckblick-niemand`; Schalter
   `window.__fotoFehler`, `__haengt`, `__netz`, `__rbGeduld`. Am Gerät: einmal
@@ -1460,3 +1460,18 @@ Nur Oberfläche, keine Migration. Prüfung `tools/pruefstand/admin.py`. Ersetzt 
   sie, das Formular nutzt die ganze Breite, „Speichern“ bleibt unten in Sicht. Die Teststation steht unter der Route, im
   Testmodus darüber.
 - **Daten löschen:** oben der Bestand, darunter je Löschung eine Zeile mit dem Knopf rechts.
+
+## 30. Feinschliff der Siegerehrung (22.12.2026)
+
+Nur `rueckblick.js` und `rueckblick.css`, keine Migration. Friedrich hat am 22.12.2026 anhand von Vorher-Nachher-Videos
+gewählt. Prüfung `tools/pruefstand/rueckblick.py`, Gruppe 15, Bildrate in Gruppe 13.
+
+- **Zeitraffer:** Stationen und Ortsnamen blenden am Bildrand weich aus, ebenso die Ankerlinien, wenn ein Kopf seinem Ort
+  nahe kommt. Ortsnamen weichen auch dem Kasten mit der Laufzeit oben rechts.
+- **Drei Spalten:** Der verdeckte Kreis steht mittig, rückt beim Aufdecken nach links und macht dem Namen Platz; die
+  Mitglieder stehen zentriert.
+- **Platz 1:** einmal Konfetti aus dem Kreis des Siegerteams (`konfettiZeichnen`, 3,2 s), hinter Zeit und Namen. Jedes Bild
+  ergibt sich allein aus der Zeit, damit Pause und Sprünge stimmen. Nicht bei „Bewegung reduzieren“.
+- **Siegerbild:** Die Stufen in Teamfarbe wachsen nacheinander, 3, 2, 1; danach springt der Kreis des Teams auf.
+- **Bewusst unverändert:** Auf der Award-Route bleibt der Kopf an jeder Station stehen. Ein gleichmäßiges Tempo war
+  vorgeschlagen und ist abgelehnt.
