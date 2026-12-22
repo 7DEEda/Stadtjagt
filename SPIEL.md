@@ -964,11 +964,9 @@ den Rückblick, gesteuert von der Spielleitung. Keine neue RPC, keine Migration.
   17.10.: 60 Bilder/s in allen Kapiteln, auch mit 6.000 Punkten je Team.
 - **Ausgenommene Fotos** stehen als `teamId:position` im `sessionStorage`
   (`sj.rb.aus`); Fotos nur als Blob-URL im Speicher, nie in `localStorage`.
-- **Texte der App:** Anmeldung und Album „Sehen können es euer Team, die
-  Spielleitung und beim Abendessen alle im Rückblick“, Selfie-Schritt, Reiter
-  Fotos, Standort-Zeile „Euer Weg erscheint beim Abendessen im Rückblick.“; am
-  17.10. gegen den neuen Ablauf geprüft (Fotos im Abspann, Wege im Zeitraffer
-  anonym, in Awards, Spalten und Abspann in Teamfarbe): passen, unverändert.
+- **Texte der App:** Die Show bleibt eine Überraschung (Friedrich 22.12.2026): Teilnehmende lesen nirgends „Rückblick“ oder
+  „Abendessen“. Wer Fotos und Standort sieht, steht trotzdem da, das ist der Datenschutzhinweis: „nach dem Spiel auch die
+  anderen Teams“ (Anmeldung, Selfie-Schritt, Standort-Zeile). Nur der Reiter Fotos der Spielleitung nennt den Rückblick.
   Warnung zum Löschdatum im Reiter Fotos schon im laufenden Spiel.
 - **Ablauf am Abend:** Vorbereiten und „Fotos durchsehen“ am Laptop, bevor der
   Beamer gespiegelt wird; Rückblick vor dem Essen mit Netz laden, Tab offen
@@ -1402,6 +1400,15 @@ kommen am nächsten Tag. Der neue Ablauf mit Startgruppen ist **noch nicht gebau
   Handys der Mitlesenden, und nach einem Funkloch genau einmal.
 - **Auslosung:** einmal je Handy und Auslosung, gemerkt in `sj.auslosung` (id, Name, Leute), nur vor dem Start und nur für
   das eigene Team. Lost die Spielleitung neu aus, während die Enthüllung offen ist, zeigt sie sofort das neue Team.
+- **Verschlüsselter Name als Klapptafel:** verschlüsselte Zeichen stehen auf dunklen Plättchen (`--tafel`), feste direkt auf
+  der Karte. Die Größe folgt dem längsten Wort (`--n`, Container-Einheiten), damit nichts umbricht oder übersteht. Ist der
+  letzte Buchstabe fest, klappt der Name einmal durch, dann kommt der Ortshinweis (`nameLesbar`). Regeln unverändert (Nachtrag 26).
+- **Eine Handschrift für alle Phasen:** Mitglieder überall als `leuteHTML` (Leitung zuerst), vor dem Start dieselbe Team-Karte
+  für Leitung und Mitglieder, Übungskompass mit derselben Scheibe, Ende und Ziel mit dem Ring der Feier (`ringHTML`).
+- **Gruppenselfie in der Hülle:** `selfieHTML` oben, die Knöpfe in der Leiste (`selfieLeisteHTML`), der Reiter heißt
+  solange „Foto“. „Neu aufnehmen“ gibt es nur noch, solange das Spiel läuft.
+- **Denkpause in der Leiste:** die Uhr (`pauseHTML`, `#pause`) steht an der Stelle des Antwortfelds, auch bei Mitlesenden.
+- **Nicht vorgreifen:** Teilnehmende lesen nirgends vom Rückblick am Abend, die Texte sagen „nach dem Spiel“.
 - **Unabhängige Prüfung am 22.12.2026:** zwölf Funde, alle behoben, die prüfbaren in `ui2212.py` Abschnitt 7 und 8. Offen
   als bekannte Grenze: `admin_set_settings` kann den Hinweis am Ende nicht leeren, die App sagt das jetzt beim Speichern.
 - **Prüfstand:** `&koffer=1` und `&auslosung=1` in der Adresse, neues Skript `ui2212.py`.

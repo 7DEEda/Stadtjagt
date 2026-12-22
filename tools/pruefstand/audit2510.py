@@ -214,8 +214,8 @@ with sync_playwright() as pw:
 
         def pause_rest(pg):
             t = pg.locator("#pause").inner_text() if pg.locator("#pause").count() else ""
-            m = re.search(r"noch (\d+) Sekunden?", t)
-            return (int(m.group(1)) if m else None), t
+            m = re.search(r"(\d+):(\d\d)", t)
+            return (int(m.group(1)) * 60 + int(m.group(2)) if m else None), t
 
         def dreimal_falsch(pg):
             for a in ("1", "2", "3"):
@@ -231,7 +231,7 @@ with sync_playwright() as pw:
         dreimal_falsch(pg)
         rest, t = pause_rest(pg)
         pruef(rest is not None and 100 <= rest <= 120, f"Handyuhr eine Stunde zurück: höchstens 120 Sekunden ({t!r})")
-        pruef(pg.is_disabled("#tans"), "Feld gesperrt")
+        pruef(pg.locator("#leiste #pause").count() == 1 and pg.locator("#tans, [data-act=t-answer]").count() == 0, "statt des Felds steht die Uhr")
         pg.close()
 
         pg = neu(b, "leitung-raetsel", UHREN, uhr=False)
@@ -243,7 +243,7 @@ with sync_playwright() as pw:
         pg.wait_for_timeout(1600)
         rest, t = pause_rest(pg)
         pruef(rest is not None and 25 <= rest <= 31, f"nach 90 s Sperre zählt die Pause weiter: etwa 30 Sekunden ({t!r})")
-        pruef(pg.is_disabled("#tans"), "Feld noch gesperrt")
+        pruef(pg.locator("#tans").count() == 0, "Feld noch weg")
         pg.evaluate("window.__skew = 125000")
         pg.wait_for_timeout(1600)
         pruef(pg.locator("#pause").count() == 0 and not pg.is_disabled("#tans"), "nach 125 s Sperre ist die Pause vorbei, das Feld frei")

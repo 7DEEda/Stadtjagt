@@ -206,7 +206,10 @@ ul.names{list-style:none;padding:0;margin:10px 0 0;columns:2;column-gap:14px;fon
 ul.names li{padding:3px 0;break-inside:avoid;border-bottom:1px dotted var(--line)}
 ul.names li:has(.leit){flex-direction:column;align-items:flex-start}
 ul.names .chip.leit{margin-top:3px}
-.leader{color:var(--ink);font-weight:700;border-left:3px solid var(--flag);padding-left:6px}
+/* Mitglieder für Teilnehmende: zwei Spalten, die Leitung zuerst (wie bei der Auslosung) */
+ul.names.leute{columns:auto;display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;margin-top:12px;font-size:var(--fs-m);line-height:1.25}
+ul.names.leute li{display:block;padding:0;border:0;overflow-wrap:anywhere}
+ul.names.leute .chip.leit{display:block;margin:0;padding:0;border:0;background:none;color:var(--muted);font:500 var(--fs-s)/1.3 var(--body)}
 .lock{display:flex;gap:6px;justify-content:center;margin:4px 0}
 .wheel{width:44px;height:58px;border-radius:8px;background:var(--ink);color:var(--paper);display:grid;place-items:center;font:700 var(--fs-rad) var(--head)}
 .wheel.klein{width:34px;height:42px;font-size:var(--fs-xl);border-radius:6px}
@@ -235,7 +238,8 @@ ul.names .chip.leit{margin-top:3px}
 .compass.gross.unsicher .rose text{display:none}
 .compass.gross.lauf .needle{stroke-width:4;stroke-dasharray:8 6}
 .compass.gross.lauf .ring,.compass.gross.unsicher .ring{stroke-dasharray:12 10}
-.compass.gross .wert{position:relative;text-align:center;line-height:1.2}
+.compass.gross .wert{position:relative;max-width:62%;text-align:center;line-height:1.2}
+.compass.gross .leer{color:var(--muted);font-weight:500}
 .compass.gross .dist{font-size:60px;font-size:23cqw}
 .compass.gross .dist small{font-size:.47em}
 .compass.gross #gnote{font-size:var(--fs-s);color:var(--muted);margin-top:4px}
@@ -247,9 +251,13 @@ ul.names .chip.leit{margin-top:3px}
 .ph > .inhalt.weg > :has(+ .compass.gross){margin-bottom:16px}
 .ph > .inhalt.weg > .compass.gross + .wegfuss{margin-top:12px}
 .ph > .inhalt.weg .ort h2{font-size:var(--fs-xxl)}
-.ph > .inhalt.weg .ort h2.geheim{font-size:var(--fs-xl)}
 .ph > .inhalt.weg .ort .hint{font-size:var(--fs-m);font-weight:400}
 .ph > .inhalt.weg > .msg{margin-bottom:12px}
+.ph > .inhalt.weg > .panel.mitte{margin-block:auto}
+/* Übungskompass vor dem Start: dieselbe Scheibe, etwas kleiner */
+.probe{text-align:center}
+.probe .compass.gross{--d:min(264px,100vw - 80px)}
+.probe #gstat{margin-top:4px}
 .ring{fill:none;stroke:var(--line);stroke-width:3}
 .needle{fill:var(--flag);transform-origin:39px 39px}
 /* Richtung noch unbekannt: kein Pfeil, der etwas vortäuscht, sondern ein Fragezeichen */
@@ -266,6 +274,7 @@ ul.names .chip.leit{margin-top:3px}
 .fehlt{color:var(--err);font-weight:600}
 .row2{display:flex;gap:8px}.row2 .btn{flex:1}
 .ueber .row2 .btn.alt{flex:none;width:auto}
+.ueber .hilfe .row2 .btn.alt{flex:1;width:100%}
 .wahl{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 /* Kompass einmessen: Handy fährt eine liegende Acht ab */
 .acht{display:block;width:100%;max-width:260px;height:auto;margin:10px auto 0}
@@ -291,6 +300,19 @@ ul.names .chip.leit{margin-top:3px}
 .punkte i.weg{background:none;box-shadow:inset 0 0 0 2px var(--err);transform:scale(.85)}
 .hinw{margin:8px 0 0;font-size:var(--fs-s);line-height:22px;min-height:22px;color:var(--muted)}
 .hinw.err{color:var(--err);font-weight:600}
+/* Denkpause: der Ring läuft ab, darin die Restzeit */
+.pause{display:flex;align-items:center;gap:16px}
+.pause p{margin:0;color:var(--muted)}
+.puhr{position:relative;width:84px;height:84px;flex:none;display:grid;place-items:center}
+.puhr svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.puhr circle{fill:none;stroke:var(--line);stroke-width:8}
+.puhr .rest{stroke:var(--flag);stroke-linecap:round;transition:stroke-dashoffset 1s linear}
+.puhr b{position:relative;font:700 var(--fs-xl) var(--head)}
+/* Anmeldung */
+.dabei{margin:16px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:var(--fs-s);color:var(--muted)}
+.dabei b{font:700 var(--fs-xl)/1 var(--head);color:var(--ink);font-variant-numeric:tabular-nums;margin-right:4px}
+.laden{text-align:center;padding-block:40px;color:var(--muted)}
+.laden .flag{display:block;width:72px;height:72px;margin:0 auto 12px;color:var(--ink)}
 .share{display:flex;gap:8px;align-items:center;font-size:var(--fs-xs);color:var(--muted);margin-top:10px}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--flag);flex:none}
 /* graue Linie als Innenschatten: die Reiter dürfen sie überdecken, ohne über den Rand zu ragen (sonst Scrollbalken) */
@@ -314,16 +336,18 @@ body.spiel main{max-width:none;padding:0}
 .ph > .leiste > .btn,.ph > .leiste .reihe .btn{min-height:56px}
 .ph > .leiste .reihe .btn{width:auto;flex:none;min-width:120px}
 .ph > .leiste .msg{margin:8px 0 0}
+.ph > .leiste .row2 .btn{min-height:56px;padding-inline:8px}
+.ph > .leiste > .link{display:block;margin:4px auto 0;min-height:44px}
 /* Eine Zeile: Tier in Teamfarbe, Name und Station, Restzeit, Hilfe. Darunter die Etappen. */
-.ph > .kopf .k1{display:flex;align-items:center;gap:12px;min-height:44px}
-.ph > .kopf .tier{width:44px;height:44px;border-radius:50%;background:var(--line);display:grid;place-items:center;font-size:26px;line-height:1;flex:none}
-.ph > .kopf .tn{flex:1;min-width:0;line-height:1.2}
-.ph > .kopf .tn h1{font-size:var(--fs-xl);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ph > .kopf .tn .sub{display:block;font-size:var(--fs-s);color:var(--muted)}
-.ph > .kopf #stand{margin-left:8px;color:var(--err);font-weight:600;white-space:nowrap}
-.ph > .kopf .zeit{font:700 var(--fs-l) var(--head);font-variant-numeric:tabular-nums;white-space:nowrap}
-.ph > .kopf .zeit.knapp{color:var(--err)}
-.ph > .kopf .hilfe-btn{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--feld);background:none;color:var(--ink);font:700 var(--fs-l) var(--head);display:grid;place-items:center;flex:none;padding:0;cursor:pointer}
+.k1{display:flex;align-items:center;gap:12px;min-height:44px}
+.k1 .tier{width:44px;height:44px;border-radius:50%;background:var(--line);display:grid;place-items:center;font-size:26px;line-height:1;flex:none}
+.k1 .tn{flex:1;min-width:0;line-height:1.2}
+.k1 .tn h1{font-size:var(--fs-xl);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.k1 .tn .sub{display:block;font-size:var(--fs-s);color:var(--muted)}
+.k1 #stand{margin-left:8px;color:var(--err);font-weight:600;white-space:nowrap}
+.k1 .zeit{font:700 var(--fs-l) var(--head);font-variant-numeric:tabular-nums;white-space:nowrap}
+.k1 .zeit.knapp{color:var(--err)}
+.k1 .hilfe-btn{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--feld);background:none;color:var(--ink);font:700 var(--fs-l) var(--head);display:grid;place-items:center;flex:none;padding:0;cursor:pointer}
 .etappen{display:flex;gap:4px;margin-top:10px}
 .etappen i{flex:1;height:5px;border-radius:3px;background:var(--line);overflow:hidden}
 .etappen i.done::after{content:"";display:block;height:100%;border-radius:3px;background:var(--flag)}
@@ -366,7 +390,11 @@ body.spiel main{max-width:none;padding:0}
 .panel.liste{padding-block:4px}
 /* Alle Stationen geschafft */
 .fertig{text-align:center;padding-block:32px}
-.fertig .stempel{margin:0 auto 16px;width:96px;height:96px}
+.fertig .uhrwerk{margin:0 auto 24px;width:min(200px,52vw)}
+.fertig .stempel{margin:0 auto 16px;width:88px;height:88px}
+.fertig .flag{display:block;width:88px;height:88px;margin:0 auto 16px}
+.fertig h2{font-size:var(--fs-xxl)}
+.fertig h2 + p{margin-top:8px}
 .stempel{border-radius:50%;background:var(--ok);color:var(--card);display:grid;place-items:center}
 .stempel svg{width:52%;height:52%}
 #stempel{position:fixed;z-index:40;pointer-events:none}
@@ -375,13 +403,13 @@ body.spiel main{max-width:none;padding:0}
    Bewegung kommt per Web Animations API davor: abbrechen heißt fertig. */
 #buehne{position:fixed;inset:0;z-index:1250;overflow:hidden;cursor:pointer;background:var(--paper);color:var(--ink)}
 #buehne.feier{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;text-align:center;padding:24px}
-#buehne .uhrwerk{position:relative;width:min(264px,68vw);aspect-ratio:1;display:grid;place-items:center}
-#buehne .uhrwerk svg{position:absolute;inset:0;width:100%;height:100%}
-#buehne .uhrwerk circle{fill:none;stroke:var(--line);stroke-width:18}
-#buehne .uhrwerk circle.done{stroke:var(--flag)}
-#buehne .uhrwerk b{display:block;font:700 112px/1 var(--head);font-variant-numeric:tabular-nums}
-#buehne .uhrwerk .haken{width:112px;height:112px;color:var(--ok)}
-#buehne .uhrwerk .haken svg{position:static}
+.uhrwerk{position:relative;width:min(264px,68vw);aspect-ratio:1;display:grid;place-items:center;container-type:inline-size}
+.uhrwerk svg{position:absolute;inset:0;width:100%;height:100%}
+.uhrwerk circle{fill:none;stroke:var(--line);stroke-width:18}
+.uhrwerk circle.done{stroke:var(--flag)}
+.uhrwerk b{display:block;font:700 112px/1 var(--head);font-size:42cqi;font-variant-numeric:tabular-nums}
+.uhrwerk .haken{width:42%;height:42%;color:var(--ok)}
+.uhrwerk .haken svg{position:static}
 #buehne.feier p{margin:0;font-size:var(--fs-l);color:var(--muted)}
 #buehne.los{display:grid;grid-template-rows:minmax(0,1fr) auto}
 #buehne .flut{position:absolute;inset:0;background:var(--c)}
@@ -507,9 +535,11 @@ select.sm{width:auto;max-width:100%;font-size:var(--fs-m);padding:6px 8px;margin
 .teamkarte .kreis{width:min(56vw,220px);aspect-ratio:1;border-radius:50%;margin:10px auto 12px;display:grid;place-items:center;
   background:var(--c);font-size:min(32vw,130px);line-height:1;box-shadow:0 4px 12px rgba(17,17,17,.12)}
 .teamkarte h1{font-size:var(--fs-zahl)}
-.teamkarte .kreis{cursor:pointer;transition:transform .16s cubic-bezier(.32,.72,.4,1)}
+.teamkarte .kreis{cursor:pointer;border:0;padding:0;font-family:inherit;color:inherit;transition:transform .16s cubic-bezier(.32,.72,.4,1)}
 .teamkarte .kreis:active{transform:scale(.96)}
-.teamkarte .names{text-align:left;margin-top:14px}
+.teamkarte .names{text-align:left;margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.teamkarte h2{margin-top:12px}
+.teamkarte .btn{margin-top:16px}
 .hochhalten{position:fixed;inset:0;z-index:1200;background:var(--c);display:flex;flex-direction:column;align-items:center;
   justify-content:center;gap:8px;color:var(--c-ink,#fff);cursor:pointer;padding:16px;animation:ovin .16s cubic-bezier(.32,.72,.4,1)}
 .hochhalten .riesig{font-size:min(68vw,52vh);line-height:1.05}
@@ -608,9 +638,20 @@ a.btn{text-decoration:none;text-align:center}
 .geheim i.fest{color:var(--ink)}
 .geheim i.neu{animation:einrasten .5s ease-out}
 @keyframes einrasten{0%{color:var(--flag);transform:scale(1.5)}100%{transform:scale(1)}}
-.geheimfort{height:4px;border-radius:2px;background:var(--line);margin-top:10px;overflow:hidden}
-.geheimfort span{display:block;height:100%;background:var(--flag);transition:width .3s}
-@media (prefers-reduced-motion:reduce){.geheim i.neu{animation:none}.geheimfort span{transition:none}}
+@media (prefers-reduced-motion:reduce){.geheim i.neu{animation:none!important}}
+/* Auf der Bühne der nächsten Station: Klapptafel. Verschlüsselte Zeichen stehen auf Plättchen, feste direkt auf der Karte.
+   --n ist das längste Wort: danach richtet sich die Größe, damit kein Wort umbricht. */
+.panel.ort{container-type:inline-size}
+.ph > .inhalt.weg .ort h2.geheim{--max:34px;font-size:22px;gap:.18em .5em}
+/* Eigene Abfrage: eine Zeile mit var() verwirft ein altes iOS erst beim Rechnen, dann gälte die geerbte Größe */
+@supports (width:1cqi){.ph > .inhalt.weg .ort h2.geheim{font-size:clamp(18px,calc(100cqi / (var(--n) * .82)),var(--max))}}
+.ph > .inhalt.weg .ort h2.geheim.lang{--max:24px}
+.ort .geheim i{width:.76em;height:1.42em;line-height:1.42em;margin-right:.05em;border-radius:.16em;color:#FF8A4C;
+  background:linear-gradient(transparent calc(50% - .5px),rgba(0,0,0,.45) 0 calc(50% + .5px),transparent 0),var(--tafel)}
+.ort .geheim i.fest{color:var(--ink);background:none}
+.ort .geheim i.neu{animation:klappen .5s var(--kurve)}
+@keyframes klappen{0%{transform:perspective(120px) rotateX(-90deg);color:#FF8A4C;background:var(--tafel)}60%{transform:perspective(120px) rotateX(14deg)}100%{transform:none}}
+.ort h2 .bu{display:inline-block}
 /* Station bearbeiten: Karte mit den drei Kreisen */
 #emap{height:400px;border-radius:12px;border:1px solid var(--line);margin-top:10px;z-index:0}
 .egriff{width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid var(--c);box-shadow:0 1px 4px rgba(0,0,0,.4);cursor:grab}
@@ -619,8 +660,15 @@ a.btn{text-decoration:none;text-align:center}
 .evorschau{margin-top:12px;padding:12px;border-radius:10px;background:var(--paper);border:1px solid var(--line)}
 /* Gruppenselfie (Nachtrag 25) */
 .foto{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;margin-top:12px;background:var(--line)}
-.album{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px}
-.album .bild{aspect-ratio:1;border-radius:8px;border:1px solid var(--line);background:var(--paper);display:grid;place-items:center;font:700 var(--fs-s) var(--head);color:var(--muted);overflow:hidden;padding:0}
+.sucher{display:block;width:100%;height:auto;margin:16px 0;border-radius:14px;background:var(--paper)}
+.sucher .ecke{fill:none;stroke:var(--ink);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.sucher .leib{fill:var(--c)}.sucher .hinten{opacity:.45}.sucher .vorn{stroke:var(--paper);stroke-width:4}
+.sucher .schild{fill:var(--card);stroke:var(--c);stroke-width:5}
+.sucher text{font-size:36px;text-anchor:middle;dominant-baseline:central}
+.selfie h2{font-size:var(--fs-xxl);margin-top:12px}
+.selfie .foto{margin-top:16px}
+.album{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.album .bild{aspect-ratio:1;border-radius:10px;border:1px solid var(--line);background:var(--paper);display:grid;place-items:center;font:700 var(--fs-s) var(--head);color:var(--muted);overflow:hidden;padding:0}
 button.bild{cursor:pointer}
 .album .bild img{width:100%;height:100%;object-fit:cover;display:block}
 .galerie{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:12px}
@@ -635,9 +683,9 @@ button.bild{cursor:pointer}
 .fotogross .btn.alt{color:#fff;border-color:rgba(255,255,255,.5)}
 .fotogross p{color:#fff}
 /* ---------- Kritik vom 01.10.2026 ---------- */
-:root{--flag-text:#C2410C;--warn:#8A5A00;--warn-bg:#FBF0D9}   /* Orange als Schrift auf Weiß: 5,2:1 */
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--flag-text:var(--flag);--warn:#E8B75A;--warn-bg:#33290F}}
-:root[data-theme="dark"]{--flag-text:var(--flag);--warn:#E8B75A;--warn-bg:#33290F}
+:root{--tafel:#17302A;--flag-text:#C2410C;--warn:#8A5A00;--warn-bg:#FBF0D9}   /* Orange als Schrift auf Weiß: 5,2:1 */
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--tafel:#07110E;--flag-text:var(--flag);--warn:#E8B75A;--warn-bg:#33290F}}
+:root[data-theme="dark"]{--tafel:#07110E;--flag-text:var(--flag);--warn:#E8B75A;--warn-bg:#33290F}
 .mapbadge.team{color:#fff}
 /* Zahlen, die sich laufend ändern, wackeln sonst in der Breite */
 .dist,.chip.uhr,.tl-time,#pause,.count,.wheel{font-variant-numeric:tabular-nums}
@@ -1182,12 +1230,13 @@ const HOERER = "M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19
 const WA_ICON = `<svg class="wa" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5a9.5 9.5 0 0 0-8.2 14.3L2.5 21.5l4.8-1.3A9.5 9.5 0 1 0 12 2.5z" fill="#25D366"/>
   <g transform="translate(7.3 7.3) scale(.39)"><path d="${HOERER}" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></g></svg>`;
 const TEL_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${HOERER}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`;
-function helpBtn(text, klasse) {
+const hilfeName = () => ((window.SJ_CONFIG || {}).support || {}).name || "der Spielleitung";
+function helpBtn(text, klasse, ohneTitel) {
   const href = helpHref(text);
   if (!href) return "";
-  const s = (window.SJ_CONFIG || {}).support || {}, name = s.name || "der Spielleitung";
+  const s = (window.SJ_CONFIG || {}).support || {};
   const tel = "tel:+" + String(s.phone).replace(/[^0-9]/g, "");
-  return `<div class="hilfe"><div class="small muted" style="text-align:center">Hilfe von ${esc(name)}</div>
+  return `<div class="hilfe">${ohneTitel ? "" : `<div class="small muted" style="text-align:center">Hilfe von ${esc(hilfeName())}</div>`}
     <div class="row2"><a class="btn ${klasse || "alt"} help" href="${href}" target="_blank" rel="noopener">${WA_ICON}WhatsApp</a>
     <a class="btn ${klasse || "alt"} help" href="${tel}">${TEL_ICON}Anrufen</a></div></div>`;
 }
@@ -1250,6 +1299,11 @@ async function versionPruefen(sofort) {
 }
 
 /* ---------- Öffentliche Ansicht ---------- */
+const ladenHTML = () => `<div class="panel laden">${logo()}<p>Lade …</p>${msgBox()}</div>`;
+// Mitglieder eines Teams, die Leitung zuerst
+const leuteHTML = team => `<ul class="names leute">${(team.members || []).slice().sort((a, b) => (b === team.leaderName) - (a === team.leaderName))
+  .map(m => `<li>${m === team.leaderName ? `<b>${esc(m)}</b><span class="chip leit">Leitung</span>` : esc(m)}</li>`).join("")}</ul>`;
+const tierKreis = name => `<button class="kreis" data-act="pub-hoch" aria-label="Team-Zeichen groß zeigen" title="Antippen zum Hochhalten">${teamEmoji(name)}</button>`;
 // Ganzer Bildschirm in Teamfarbe, zum Hochhalten auf dem Platz (Anmeldeseite und Tab Team)
 function hochHTML(name) {
   const farbe = teamColor(Math.max(0, ((S.pub && S.pub.teams) || []).findIndex(x => x.name === name)));
@@ -1258,24 +1312,23 @@ function hochHTML(name) {
 }
 function viewPublic() {
   const p = S.pub;
-  if (!p) return brand() + `<div class="panel"><p>Lade …</p>${msgBox()}</div>` + nav();
+  if (!p) return brand() + ladenHTML() + nav();
   let out = brand();
   // allgemeine Meldungen (Funkloch beim Laden): oben, außer beim Mitlesen, da stehen sie in der Team-Ansicht
   const mitDa = S.mit && S.mit.team && (p.status === "running" || p.status === "finished");
   if (!mitDa) out += msgBox();
 
   if (p.status === "registration") {
-    const fotoHinweis = p.selfieOn ? `<p class="small muted" style="margin-top:10px">An jeder Station macht ihr ein Gruppenfoto. Sehen können es euer Team, die Spielleitung und beim Abendessen alle im Rückblick.${p.photosDeleteOn ? ` Am ${fotoDatum(p.photosDeleteOn)} werden alle Fotos gelöscht.` : ""}</p>` : "";
+    const fotoHinweis = p.selfieOn ? `<p class="small muted" style="margin-top:10px">An jeder Station macht ihr ein Gruppenfoto. Sehen können es euer Team, die Spielleitung und nach dem Spiel auch die anderen Teams.${p.photosDeleteOn ? ` Am ${fotoDatum(p.photosDeleteOn)} werden alle Fotos gelöscht.` : ""}</p>` : "";
+    const n = p.participantCount, zaehler = n ? `<p class="dabei"><b>${n}</b>${n === 1 ? "Person ist" : "Personen sind"} angemeldet</p>` : "";
     out += S.myName
-      ? `<div class="panel"><h2>Du bist dabei, ${esc(vorname(S.myName))}.</h2>
-         <p>Sobald die Spielleitung auslost, siehst du hier dein Team.</p>
-         <p class="small muted" style="margin-top:8px">Öffne diese Seite später im selben Browser, am besten über ein Lesezeichen.
-           Dann erkennt sie dich wieder und zeigt dein Team von selbst.</p>${fotoHinweis}</div>
-         <p class="small muted" style="margin-top:10px;text-align:center">Jede Person meldet sich auf dem eigenen Handy an. Dieses Handy gehört jetzt zu dir.</p>`
+      ? `<div class="panel fertig dabeisein"><div class="stempel">${HAKEN}</div><h2>Du bist dabei, ${esc(vorname(S.myName))}.</h2>
+         <p>Sobald die Spielleitung auslost, siehst du hier dein Team.</p>${zaehler}</div>
+         <div class="panel"><p class="small muted">Dieses Handy gehört jetzt zu dir. Öffne die Seite später im selben Browser, am besten über ein Lesezeichen.
+           Alle anderen melden sich auf ihrem eigenen Handy an.</p>${fotoHinweis}</div>`
       : `<div class="panel"><h2>Mitmachen</h2><p class="muted">Trag deinen Namen ein. Die Teams werden später zufällig ausgelost.</p>
          <div style="margin-top:12px"><label for="pname">Vor- und Nachname</label><input id="pname" autocomplete="name" autocapitalize="words" enterkeyhint="send"></div>
-         <button class="btn" data-act="pub-reg" data-wait="Wird angemeldet …" ${S.busy ? "disabled" : ""}>Anmelden</button>${msgBox("anm")}${fotoHinweis}</div>`;
-    out += `<div class="panel"><div class="count">${p.participantCount}</div><div class="muted small">Personen angemeldet</div></div>`;
+         <button class="btn" data-act="pub-reg" data-wait="Wird angemeldet …" ${S.busy ? "disabled" : ""}>Anmelden</button>${msgBox("anm")}${fotoHinweis}${zaehler}</div>`;
     out += helpBtn("Stadtjagd: Ich komme bei der Anmeldung nicht weiter.");
     return out + nav();
   }
@@ -1301,9 +1354,9 @@ function viewPublic() {
     if (mit) out += `<p style="text-align:center;margin:10px 0 0"><button class="link" data-act="pub-hoch">${teamEmoji(t.name)} Team-Zeichen zum Hochhalten</button></p>`;
     else out += `<div class="panel teamkarte" style="--c:${farbe}">
       <p class="muted small">${eigen ? (S.myName ? `Dein Team, ${esc(vorname(S.myName))}` : "Euer Team") : "Gefundenes Team"}</p>
-      <div class="kreis" data-act="pub-hoch" role="button" aria-label="Team-Zeichen groß zeigen" title="Antippen zum Hochhalten">${teamEmoji(t.name)}</div>
+      ${tierKreis(t.name)}
       <h1>Team ${esc(t.name)}</h1>
-      <p>${p.status === "drawn" ? `Sucht die anderen mit ${teamEmoji(t.name)}. ` : ""}Teamleitung: <b>${esc(t.leaderName || "offen")}</b></p>
+      <p>${p.status === "drawn" ? `Sucht die anderen mit ${teamEmoji(t.name)}.` : ""}${t.leaderName ? "" : " Die Leitung ist noch offen."}</p>
       ${p.status === "drawn" && eigen && !ichLeite ? `<p class="small" style="margin-top:6px">Die Spielleitung sagt euch, wann ihr startet. ${S.mit ? `Lass diese Seite offen: ab dem Start siehst du hier Station und Rätsel. Eingeben macht ${esc(vorname(t.leaderName) || "eure Teamleitung")}.` : `Station und Rätsel siehst du ab dem Start bei ${esc(vorname(t.leaderName) || "eurer Teamleitung")}.`}</p>` : ""}
       ${p.status === "running" && !ichLeite ? `<div class="msg info" style="text-align:left">Das Spiel läuft. ${eigen ? `Station und Rätsel siehst du bei ${esc(vorname(t.leaderName) || "eurer Teamleitung")}.` : `Station und Rätsel sieht ${esc(vorname(t.leaderName) || "die Teamleitung")} auf dem Handy.`}</div>` : ""}
       ${msgBox("karte")}
@@ -1311,7 +1364,7 @@ function viewPublic() {
         <p class="small muted">Auf diesem Handy bist du gleich drin.</p>` : ""}
       ${!eigen && !S.myName ? `<button class="btn" data-act="pub-ich">Das bin ich, merken</button>` : ""}
       <button class="btn ${ichLeite || (!eigen && !S.myName) ? "alt" : ""}" data-act="pub-hoch">Zum Hochhalten</button>
-      <ul class="names">${(t.members || []).map(m => `<li class="${m === t.leaderName ? "leader" : ""}">${esc(m)}</li>`).join("")}</ul></div>`
+      ${leuteHTML(t)}</div>`
       // vor dem Start: Standort und Kompass schon freigeben, am Übungsziel ausprobieren
       + (S.mit && S.mit.team && p.status === "drawn" ? vorbereitenHTML() : "");
     if (S.hoch) out += hochHTML(t.name);
@@ -1412,15 +1465,14 @@ function geheimFelder(zeichen, folge, offen) {
   });
   return h + `<span class="wort">${wort}</span>`;
 }
-const geheimText = G => G.sim ? "Testmodus: Das Entschlüsseln läuft hier von selbst ab. Im Spiel löst sich der Name mit der Entfernung auf."
-  : !S.gps.on ? "Gebt den Standort frei. Der Name entschlüsselt sich, je näher ihr kommt."
-  : G.offen ? "Der Name entschlüsselt sich, je näher ihr kommt." : "Folgt dem Pfeil. Der Name der Station ist noch verschlüsselt.";
+const geheimText = G => G.sim ? "Testmodus: Der Name löst sich hier von selbst auf, im Spiel mit der Entfernung."
+  : (S.gps.on ? "" : "Gebt den Standort frei. ") + "Der Name löst sich auf, je näher ihr kommt.";
 // Name und Ortshinweis der nächsten Station. Der Hinweis erscheint erst, wenn der Name ganz lesbar ist.
 function stationsNameHTML(st, s) {
   const G = geheimStand(st, s);
   if (!G || G.klar) return `<h2>${esc(s.name)}</h2><p class="hint" style="margin-top:8px">${esc(s.locationHint)}</p>`;
-  return `<h2 class="geheim" id="geheim" aria-label="Name der Station, noch verschlüsselt">${geheimFelder(G.zeichen, G.folge, G.offen)}</h2>
-    <div class="geheimfort"><span id="geheimfort" style="width:${Math.round(G.offen / G.n * 100)}%"></span></div>
+  const wort = Math.max(...String(s.name).split(" ").map(w => [...w].length));
+  return `<h2 class="geheim ${G.zeichen.length > 20 ? "lang" : ""}" id="geheim" style="--n:${wort}" aria-label="Name der Station, noch verschlüsselt">${geheimFelder(G.zeichen, G.folge, G.offen)}</h2>
     <p class="small muted" id="geheimtext" style="margin-top:8px">${geheimText(G)}</p>`;
 }
 // Bei jeder neuen Position: neue Buchstaben einrasten lassen, ohne die Seite neu zu zeichnen
@@ -1432,7 +1484,6 @@ function geheimNachziehen() {
     const z = el.querySelector(`i[data-i="${i}"]`);
     if (z) { z.textContent = G.zeichen[i]; z.className = "fest neu"; z.removeAttribute("data-i"); }
   });
-  const f = $("#geheimfort"); if (f) f.style.width = Math.round(G.offen / G.n * 100) + "%";
   const t = $("#geheimtext"); if (t) t.textContent = geheimText(G);
 }
 // Testmodus: die vorgespielte Annäherung braucht einen Takt, sie hängt nicht am GPS
@@ -1440,8 +1491,8 @@ setInterval(() => { const st = aktiverStand(); if (st && st.testMode && $("#gehe
 // die noch verschlüsselten Felder wechseln ständig ihr Zeichen (auch in der Vorschau der Spielleitung)
 setInterval(() => {
   if (document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  document.querySelectorAll(".geheim i[data-i]").forEach(z => { if (Math.random() < .6) z.textContent = geheimZeichen(); });
-}, 80);
+  document.querySelectorAll(".geheim i[data-i]").forEach(z => { if (Math.random() < .5) z.textContent = geheimZeichen(); });
+}, 110);
 
 /* ---------- Team-Ansicht ---------- */
 // Denkpause: Restzeit einmal beim ersten Sehen berechnen (höchstens 120 s, eine schiefe Handyuhr verlängert sie nicht),
@@ -1452,8 +1503,16 @@ const pauseEnde = st => st.testMode || !st.lockedUntil ? 0
 const pauseLaeuft = st => pauseEnde(st) > Date.now();
 function pauseText(ende) {
   const rest = Math.max(0, Math.ceil((ende - Date.now()) / 1000));
-  return `Denkpause: noch ${rest} ${rest === 1 ? "Sekunde" : "Sekunden"}. Danach habt ihr wieder drei Versuche.`;
+  return Math.floor(rest / 60) + ":" + String(rest % 60).padStart(2, "0");
 }
+// Der Ring ist bei 120 Sekunden voll und läuft leer
+const PRING = 2 * Math.PI * 44;
+const pauseRing = ende => (PRING * (1 - Math.min(1, Math.max(0, ende - Date.now()) / 120000))).toFixed(1);
+const pauseHTML = ende => `<div class="pause"><div class="puhr" id="pause" role="timer" aria-label="Denkpause" data-bis="${ende}"><svg viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="44"/><circle class="rest" cx="48" cy="48" r="44" style="stroke-dasharray:${PRING.toFixed(1)};stroke-dashoffset:${pauseRing(ende)}"/></svg><b>${pauseText(ende)}</b></div>
+    <div><h3>Denkpause</h3><p>Dreimal falsch. Danach habt ihr wieder drei Versuche.</p></div></div>`;
+// Was der Server zur Pause sagt, steht schon neben der Uhr
+const pauseSatz = () => !!S.msg && /^(Dreimal falsch|Denkpause)/.test(S.msg.text || "");
+const pauseMeldung = () => pauseSatz() ? "" : msgBox("leiste");
 // Restzeit der festen Spieldauer, ab dem Start heruntergezählt; die Logik hängt nicht daran
 function uhrText(ende) {
   const s = Math.round((new Date(ende).getTime() - Date.now()) / 1000);
@@ -1473,7 +1532,7 @@ function uhrHTML(st, kurz) {
 function ranglisteHTML(p, eigenes) {
   const ziel = (p.ranking || []).filter(r => r.place), vorbei = p.status === "finished";
   // Ohne Koffer zeigt die App keine Plätze: die Auflösung gehört der Siegerehrung. In der eigenen Team-Ansicht steht das schon.
-  if (!KOFFER) return vorbei && !eigenes ? `<div class="panel"><h2>Das Spiel ist vorbei</h2><p>Die Plätze gibt es bei der Siegerehrung.</p></div>` : "";
+  if (!KOFFER) return vorbei && !eigenes ? `<div class="panel fertig">${logo()}<h2>Das Spiel ist vorbei</h2><p>Die Plätze gibt es bei der Siegerehrung.</p></div>` : "";
   if (!vorbei && !ziel.length) return "";
   const prizes = p.prizeCount ?? 3;
   return `<div class="panel"><h2>${vorbei ? "Rangliste" : "Zieleinlauf"}</h2>
@@ -1683,7 +1742,7 @@ function viewTeam() {
       <button class="btn" data-act="t-pin" data-wait="Wird geprüft …" ${S.busy ? "disabled" : ""}>Weiter</button>${msgBox("code")}
       <button class="btn alt" data-act="t-logout" style="margin-top:8px">Abmelden</button></div>` + nav();
   const st = S.team.state;
-  if (!st) return brand() + `<div class="panel"><p>Lade …</p>${msgBox()}</div>` + nav();
+  if (!st) return brand() + ladenHTML() + nav();
   return teamAnsicht(st, false) + (S.hoch && (document.body.classList.contains("spiel") || st.status === "drawn") ? hochHTML(st.team.name) : "") + uebergabeHTML(st);
 }
 // Umbau Weiterentwicklung: das Spiel am Handy als feste Hülle. Kopf und Tabs stehen, nur der Inhalt scrollt.
@@ -1691,13 +1750,16 @@ const TAB_ICON = {
   weg: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 6l3 8-3-2-3 2z" fill="currentColor"/></svg>',
   raetsel: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9a3 3 0 1 1 4 2.8c-.7.3-1 .9-1 1.6V15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="18.5" r="1.2" fill="currentColor"/></svg>',
   ziffern: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+  foto: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3.5l1.6-2.5h5.8L16.5 8H20a1 1 0 0 1 1 1v9.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13.3" r="3.4" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
   team: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="10" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 19c.8-3 3.2-4.5 6-4.5s5.2 1.5 6 4.5M15 15c2.6 0 4.6 1.3 5.5 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
 };
+// Station, deren Gruppenselfie gerade dran ist (offen oder in Aufnahme), sonst null
+const selfiePos = (st, lesen) => st.status !== "running" ? null : !lesen && S.selfie ? S.selfie.pos : st.selfie && st.selfie.on && st.selfie.pending ? st.selfie.pending.position : null;
 const TAB_FOLGE = KOFFER ? ["weg", "ziffern", "team"] : ["weg", "team"];
-function tabsHTML(st) {
-  const raetsel = !!(st.station && st.checkedIn), ziel = !KOFFER && st.allSolved;
+function tabsHTML(st, lesen) {
+  const foto = selfiePos(st, lesen) != null, raetsel = !!(st.station && st.checkedIn), ziel = !KOFFER && st.allSolved;
   const was = {
-    weg: [raetsel ? "Rätsel" : ziel ? "Ziel" : "Weg", raetsel ? TAB_ICON.raetsel : ziel ? HAKEN : TAB_ICON.weg, ""],
+    weg: foto ? ["Foto", TAB_ICON.foto, ""] : [raetsel ? "Rätsel" : ziel ? "Ziel" : "Weg", raetsel ? TAB_ICON.raetsel : ziel ? HAKEN : TAB_ICON.weg, ""],
     ziffern: ["Ziffern", TAB_ICON.ziffern, `${geloest(st)}/${st.totalStations}`],
     team: ["Team", TAB_ICON.team, ""]
   };
@@ -1713,10 +1775,14 @@ const leitungZeile = (st, lesen) => st.team.leaderName === S.myName && !lesen ? 
   : st.team.leaderName ? `${esc(st.team.leaderName)} leitet` : "Leitung offen";
 // Kopf der Hülle: Tier in Teamfarbe, Name und Station, Restzeit, Hilfe, darunter ein Strich je Station.
 // Hell/dunkel, Leitung und Team-Zeichen stehen im Reiter Team (22.12.2026).
-function kopfHTML(st) {
-  const s = st.station, n = geloest(st), farbe = teamFarbe(st.team.name);
-  const wo = st.allSolved ? (KOFFER ? "Zu den Koffern" : ANZ(st) === 1 ? "Station geschafft" : "Alle Stationen geschafft") : s ? `Station ${s.position} von ${st.totalStations}` : "";
-  return `<div class="k1"><span class="tier" ${farbe ? `style="background:${farbe}"` : ""} aria-hidden="true">${teamEmoji(st.team.name)}</span>
+const tierHTML = name => { const f = teamFarbe(name); return `<span class="tier" ${f ? `style="background:${f}"` : ""} aria-hidden="true">${teamEmoji(name)}</span>`; };
+// Derselbe Kopf für die Phasen ohne Hülle (beendet, Platz)
+const kopfPhase = (st, lesen) => `<div class="k1">${tierHTML(st.team.name)}<div class="tn"><h1>Team ${esc(st.team.name)}</h1><span class="sub">${leitungZeile(st, lesen)}<span id="stand" hidden></span></span></div>
+    ${uhrHTML(st, true)}${themaBtn()}</div>` + testHinweis(st);
+function kopfHTML(st, lesen) {
+  const s = st.station, n = geloest(st), foto = selfiePos(st, lesen);
+  const wo = foto != null ? `Station ${foto} von ${st.totalStations}` : st.allSolved ? (KOFFER ? "Zu den Koffern" : ANZ(st) === 1 ? "Station geschafft" : "Alle Stationen geschafft") : s ? `Station ${s.position} von ${st.totalStations}` : "";
+  return `<div class="k1">${tierHTML(st.team.name)}
       <div class="tn"><h1>Team ${esc(st.team.name)}</h1><span class="sub">${wo}<span id="stand" hidden></span></span></div>
       ${uhrHTML(st, true)}${helpHref("") || S.gps.kompass === "abgelehnt" ? `<button class="hilfe-btn" data-act="t-hilfe" aria-label="Hilfe">?</button>` : ""}</div>
     ${testHinweis(st)}
@@ -1727,7 +1793,7 @@ const testHinweis = st => st.testMode ? `<div class="msg warn" style="margin:8px
 function hilfeBlattHTML(text) {
   if (!S.team.hilfe) return "";
   return `<div class="ueber" data-act="t-hilfe-zu"><div class="blatt" role="dialog" aria-modal="true" aria-labelledby="hilfe-t">
-    <h2 id="hilfe-t">Hilfe von der Spielleitung</h2>${helpBtn(text)}
+    <h2 id="hilfe-t">Hilfe von ${esc(hilfeName())}</h2>${helpBtn(text, "", true)}
     ${S.gps.kompass === "abgelehnt" ? `<p class="small">Fragt das Handy beim Kompass nicht mehr nach: den Browser ganz beenden und den Link neu öffnen.</p>` : ""}<button class="link" data-act="t-hilfe-zu">Schließen</button></div></div>`;
 }
 // Die eine Handlung, die gerade dran ist, steht immer unten. Mitlesende sehen dort, wer sie macht.
@@ -1739,12 +1805,13 @@ function punkteHTML(st) {
   return `<span class="punkte" role="img" aria-label="Noch ${3 - weg} von 3 Versuchen">Versuche ${[0, 1, 2].map(i => `<i class="${i >= 3 - weg ? "weg" : ""}"></i>`).join("")}</span>`;
 }
 function leisteHTML(st, s, lesen) {
+  if (selfiePos(st, lesen) != null) return selfieLeisteHTML(st, lesen);
   if (st.allSolved && !KOFFER) return "";   // alles geschafft, nichts mehr zu tun
   const leitung = vorname(st.team.leaderName) || "eure Teamleitung";
   const ichSelbst = lesen && st.name && st.name === st.team.leaderName;
   if (lesen) return ichSelbst ? `<a class="btn" href="#/team">Zur Teamleitung</a>`
     : st.allSolved || !(s && st.checkedIn) ? `<p class="small" style="margin:0">${st.allSolved ? `Den Koffer-Code gibt <b>${esc(leitung)}</b> ein.` : `<b>${esc(leitung)}</b> checkt euch vor Ort ein.`}</p>`
-      : `<div class="az" style="margin:0"><span>Die Antwort gibt <b>${esc(leitung)}</b> ein.</span>${punkteHTML(st)}</div>`;
+      : pauseLaeuft(st) ? pauseHTML(pauseEnde(st)) : `<div class="az" style="margin:0"><span>Die Antwort gibt <b>${esc(leitung)}</b> ein.</span>${punkteHTML(st)}</div>`;
   if (st.allSolved) {
     const left = st.prizesLeft ?? 0;
     return `<label for="tfin">Koffer-Code, <span style="white-space:nowrap">${ANZ(st) + 1} Stellen</span></label>
@@ -1753,15 +1820,17 @@ function leisteHTML(st, s, lesen) {
   }
   if (!s) return "";
   if (st.checkedIn) {
-    const pause = pauseLaeuft(st);
+    // Nach drei Fehlversuchen steht die Uhr an der Stelle des Felds: immer im Blick, auch auf kleinen Handys
+    if (pauseLaeuft(st)) return pauseHTML(pauseEnde(st)) + pauseMeldung();
+    if (pauseSatz()) S.msg = null;   // Pause vorbei: der Satz stünde sonst rot unter dem freien Feld
     // Unter dem Feld steht immer genau eine Zeile: die Regel, das Ergebnis oder eine andere Meldung. So springt nichts.
     // role=alert nur beim ersten Zeichnen, sonst sagt ein Vorleseprogramm den Satz alle 10 s wieder an
     if (falschGemeldet()) S.msg.at = S.msg.at || Date.now();
     const zeile = falschGemeldet() ? `<p class="hinw err"${Date.now() - S.msg.at < 1500 ? ' role="alert"' : ""}>${esc(S.msg.text)}</p>`
-      : msgBox("leiste") || (pause ? "" : `<p class="hinw">${st.testMode ? "Testmodus: jede Antwort zählt" : "Nach drei Fehlversuchen 2 Minuten Pause"}</p>`);
+      : msgBox("leiste") || `<p class="hinw">${st.testMode ? "Testmodus: jede Antwort zählt" : "Nach drei Fehlversuchen 2 Minuten Pause"}</p>`;
     return `<div class="az"><label for="tans">Eure Antwort</label>${punkteHTML(st)}</div>
-      <div class="reihe"><input id="tans" ${s.numeric ? 'inputmode="numeric" pattern="[0-9]*"' : ""} autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" ${pause ? "disabled" : ""}>
-      <button class="btn" data-act="t-answer" data-ort="leiste" data-wait="Wird geprüft …" ${S.busy || pause ? "disabled" : ""}>Prüfen</button></div>${zeile}`;
+      <div class="reihe"><input id="tans" ${s.numeric ? 'inputmode="numeric" pattern="[0-9]*"' : ""} autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send">
+      <button class="btn" data-act="t-answer" data-ort="leiste" data-wait="Wird geprüft …" ${S.busy ? "disabled" : ""}>Prüfen</button></div>${zeile}`;
   }
   const g = S.gps, hasTarget = s.lat != null && s.lng != null;
   // msgBox auch hier: nach einer Antwort ohne Standort stünde "Richtig. Station 2 gelöst" sonst nirgends
@@ -1770,7 +1839,7 @@ function leisteHTML(st, s, lesen) {
 }
 function teamTabHTML(st, lesen) {
   const mitglieder = `<div class="panel"><h3>Mitglieder <span class="small muted nw">${(st.team.members || []).length}</span></h3>
-    <ul class="names">${(st.team.members || []).map(m => `<li>${esc(m)}${m === st.team.leaderName ? '<span class="chip leit">Leitung</span>' : ""}</li>`).join("")}</ul></div>`;
+    ${leuteHTML(st.team)}</div>`;
   const zeile = (was, act, knopf, name, extra) => `<div class="menue"><span>${was}</span><button class="link" data-act="${act}" aria-label="${name}">${knopf}</button></div>${extra || ""}`;
   return mitglieder
     + `<div class="panel liste">${zeile("Team-Zeichen", "pub-hoch", "Hochhalten", "Team-Zeichen hochhalten")}
@@ -1788,7 +1857,7 @@ function spielHuelle(st, s, lesen, weg, hilfeText) {
     <p class="small muted" style="margin-top:6px">Die abgesetzte letzte Ziffer ist die Schlussziffer: die Einerstelle der Summe ${summeText(st)}.</p></div>`
     : akkuHinweisHTML(st, lesen) + weg;
   document.body.classList.add("spiel");
-  return huelleHTML({ kopf: kopfHTML(st), inhalt, klasse: tab === "weg" ? "weg" : "", leiste: leisteHTML(st, s, lesen), tabs: tabsHTML(st), blatt: hilfeBlattHTML(hilfeText) });
+  return huelleHTML({ kopf: kopfHTML(st, lesen), inhalt, klasse: tab === "weg" ? "weg" : "", leiste: leisteHTML(st, s, lesen), tabs: tabsHTML(st, lesen), blatt: hilfeBlattHTML(hilfeText) });
 }
 /* Die Kompass-Scheibe (22.12.2026): außen der Weg bis zum Einchecken, dann die Windrose, die sich mit dem Handy dreht,
    der Pfeil zur Station und in der Mitte die Entfernung. liveUpdate() bewegt nur Winkel, Bogen und Zahl. */
@@ -1796,16 +1865,17 @@ const BOGEN = 2 * Math.PI * 147;
 const ROSE = Array.from({ length: 36 }, (_, i) => i * 10).map(w => `<line ${w % 90 ? "" : 'class="g"'} y1="${w % 30 ? -128 : -124}" y2="-134" transform="rotate(${w})"/>`).join("")
   + ["N", "O", "S", "W"].map((b, i) => `<text y="-110" transform="rotate(${i * 90})">${b}</text>`).join("");
 const distHTML = m => fmtDist(m).replace(/ (k?m)$/, "<small> $1</small>");
-const gpsZeile = () => !S.gps.on ? "Standort noch nicht aktiv" : S.gps.pos ? `GPS ±${Math.round(S.gps.acc)} m` : "Warte auf GPS …";
+const gpsZeile = () => !S.gps.on ? "Standort noch aus" : S.gps.pos ? `GPS ±${Math.round(S.gps.acc)} m` : "Warte auf GPS …";
+// Ohne Station (st = null): der Übungskompass vor dem Start, gleiche Scheibe ohne Bogen
 function kompassScheibeHTML(st, s, hasTarget) {
   const g = S.gps;
   return `<div class="compass gross ${kompassKlasse()}"><svg viewBox="-156 -156 312 312" aria-hidden="true">
-      <circle class="ring" r="147"/><circle class="bogen" id="bogen" r="147" transform="rotate(-90)" style="${bogenStil(wegAnteil(st, s))}"/>
+      <circle class="ring" r="147"/>${st ? `<circle class="bogen" id="bogen" r="147" transform="rotate(-90)" style="${bogenStil(wegAnteil(st, s))}"/>` : ""}
       <g class="rose" id="rose" style="transform:rotate(${g.rose || 0}deg)">${ROSE}</g>
       <g class="needle" id="needle" style="transform:rotate(${g.needle}deg)"><path d="M0-122L21-74L0-86L-21-74Z"/></g>
       <text class="nq" y="-88">?</text></svg>
-    <div class="wert"><div class="dist" id="dist">${hasTarget && g.pos ? distHTML(haversine(g.pos, { lat: s.lat, lng: s.lng })) : "- -"}</div>
-      <div id="gnote">${hasTarget ? gpsZeile() : "Kein Ziel hinterlegt"}</div></div></div>`;
+    <div class="wert"><div class="dist" id="dist">${hasTarget && g.pos ? distHTML(haversine(g.pos, { lat: s.lat, lng: s.lng })) : '<span class="leer">- -</span>'}</div>
+      ${st ? `<div id="gnote">${hasTarget ? gpsZeile() : "Kein Ziel hinterlegt"}</div>` : `<div class="small muted">bis zur ${esc(s.name)}</div>`}</div></div>`;
 }
 // Leer ganz unsichtbar: runde Enden zeichneten sonst bei null einen Punkt
 const bogenStil = n => `stroke-dasharray:${BOGEN.toFixed(1)};stroke-dashoffset:${(BOGEN * (1 - n)).toFixed(1)};opacity:${n > .004 ? 1 : 0}`;
@@ -1829,10 +1899,6 @@ function teamAnsicht(st, lesen) {
   const ichSelbst = lesen && st.name && st.name === st.team.leaderName;
   const kennung = lesen ? `Team ${st.team.name}` : `Team ${st.team.name} (${st.team.code})`;
   const ende = albumHTML(st) + (lesen ? "" : (st.status === "finished" ? "" : leitungHTML(st)) + abmeldenHTML() + nav());
-  // Kopf für die Phasen ohne Hülle; die Hülle hat ihren eigenen (kopfHTML)
-  const kopfAlt = `<div class="bar"><div>${logo()}</div><div style="flex:1"><h1>${teamEmoji(st.team.name)} Team ${esc(st.team.name)}</h1>
-    <div class="muted small">${leitungZeile(st, lesen)}${uhrHTML(st)}<span class="chip uhr knapp" id="stand" hidden></span></div></div>${themaBtn()}</div>`
-    + testHinweis(st);
   let out = "";
 
   // Liest die Teamleitung selbst nur mit, fehlt ihr der Einstieg zur Eingabe
@@ -1841,10 +1907,12 @@ function teamAnsicht(st, lesen) {
       <p class="small muted">Hier siehst du nur mit. Eingeben (einchecken, antworten${KOFFER ? ", Koffer-Code" : ""}) kannst du unter Teamleitung, auf diesem Handy ohne Code.</p>
       <a class="btn" href="#/team">Zur Teamleitung</a></div>`;
 
-  if (st.status === "drawn") return kopfAlt + out + `<div class="panel"><h3>Ihr seid startklar</h3>
-    <p>Wartet auf das Startsignal der Spielleitung.</p>${msgBox()}
-    <ul class="names">${(st.team.members || []).map(m => `<li>${esc(m)}</li>`).join("")}</ul></div>`
-    + vorbereitenHTML() + helpBtn(`Stadtjagd: Hier ist ${kennung}. Wir haben eine Frage vor dem Start.`)
+  // Vor dem Start dieselbe Karte wie bei den Mitgliedern: Tier, Name, Leute
+  if (st.status === "drawn") return brand() + testHinweis(st) + out + `<div class="panel teamkarte" style="--c:${teamFarbe(st.team.name) || "var(--line)"}">
+    <p class="muted small">${leitungZeile(st, lesen)}<span class="chip uhr knapp" id="stand" hidden></span></p>${tierKreis(st.team.name)}
+    <h1>Team ${esc(st.team.name)}</h1><h2>Ihr seid startklar</h2><p>Wartet auf das Startsignal der Spielleitung.</p>${msgBox()}
+    ${leuteHTML(st.team)}</div>`
+    + vorbereitenHTML(true) + helpBtn(`Stadtjagd: Hier ist ${kennung}. Wir haben eine Frage vor dem Start.`)
     + (lesen ? "" : leitungHTML(st) + abmeldenHTML() + nav());
 
   // Unterwegs zählt die Station: das Schloss steht dann klein unter ihr,
@@ -1859,7 +1927,7 @@ function teamAnsicht(st, lesen) {
     const rang = S.pub && (S.pub.ranking || []).find(r => r.teamName === st.team.name);
     const zielzeit = rang && rang.finishedAt ? uhrzeit(rang.finishedAt) : "";
     // Für die Aufsicht am Koffer zählt der Platz: der steht zuerst, das Schloss darunter
-    return kopfAlt + out + `<div class="panel" style="text-align:center">
+    return kopfPhase(st, lesen) + out + `<div class="panel" style="text-align:center">
       <div style="font-size:var(--fs-schild);line-height:1.1">${koffer ? platzZeichen(st.place, st.prizeCount) : "🏁"}</div>
       <h2>Platz ${st.place}</h2>
       ${zielzeit ? `<p class="small muted">Im Ziel um ${zielzeit}</p>` : ""}
@@ -1869,24 +1937,20 @@ function teamAnsicht(st, lesen) {
       + (st.status === "finished" && !lesen && S.pub ? ranglisteHTML(S.pub, st.team.name) : "")
       + (koffer ? helpBtn(`Stadtjagd: ${kennung} hat Platz ${st.place}.`) : "") + ende;
   }
-  if (st.status === "finished" && !KOFFER) return kopfAlt + out + `<div class="panel"><h2>Das Spiel ist vorbei</h2>
+  if (st.status === "finished" && !KOFFER) return kopfPhase(st, lesen) + out + `<div class="panel fertig">${ringHTML(geloest(st), ANZ(st))}<h2>Das Spiel ist vorbei</h2>
     <p><b>Ihr habt ${geloest(st) >= ANZ(st) ? (ANZ(st) === 1 ? "die Station" : `alle ${ANZ(st)} Stationen`) : `${geloest(st)} von ${ANZ(st)} Stationen`} geschafft.</b></p>
     <p>${PLAETZE_SPAETER}</p>${msgBox()}</div>` + ende;
-  if (st.status === "finished") return kopfAlt + out + `<div class="panel"><h2>Das Spiel ist vorbei</h2>
+  if (st.status === "finished") return kopfPhase(st, lesen) + out + `<div class="panel"><h2>Das Spiel ist vorbei</h2>
     <p><b>Euer Stand: ${st.solvedCount ? `${st.solvedCount} von ${st.totalStations} Ziffern` : "keine Ziffer"}, nicht im Ziel.</b></p>
     <p>Die Spielleitung hat das Spiel beendet. ${lesen ? "Die Rangliste steht unten." : "Danke fürs Mitspielen."}</p>${msgBox()}</div>` + schloss
     + (lesen ? "" : (S.pub ? ranglisteHTML(S.pub, st.team.name) : `<div class="panel"><p class="muted">Rangliste wird geladen …</p></div>`)) + ende;
 
   // Gruppenselfie: die gelöste Station wartet auf ihr Foto, oder die Teamleitung ersetzt gerade eines
-  if ((st.selfie && st.selfie.on && st.selfie.pending) || (!lesen && S.selfie)) {
-    return kopfAlt + out + selfieHTML(st, lesen, leitung, ichSelbst)
-      + (unterwegs && !KOFFER ? `<div class="panel" style="padding-block:4px 12px">${routeHTML(st)}</div>` : unterwegs ? `<div class="panel ziffern"><div class="bar"><h3>Eure Ziffern</h3>
-        <span class="small muted">${(st.digits || []).filter(d => d != null).length} von ${st.totalStations}</span></div>${lockHTML(st, true)}${routeHTML(st)}</div>` : "")
-      + helpBtn(`Stadtjagd: Hier ist ${kennung}. Wir brauchen Hilfe beim Gruppenfoto.`) + ende;
-  }
+  if (selfiePos(st, lesen) != null)
+    return spielHuelle(st, st.station, lesen, out + selfieHTML(st, lesen, leitung, ichSelbst), `Stadtjagd: Hier ist ${kennung}. Wir brauchen Hilfe beim Gruppenfoto.`);
   if (st.allSolved && !KOFFER) {
     const h = schlussHinweis(st);
-    out += `<div class="panel fertig"><div class="stempel">${HAKEN}</div><h2>${ANZ(st) === 1 ? "Ihr habt die Station geschafft" : `Ihr habt alle ${ANZ(st)} Stationen geschafft`}</h2>
+    out += `<div class="panel fertig mitte">${ringHTML(ANZ(st), ANZ(st))}<h2>${ANZ(st) === 1 ? "Ihr habt die Station geschafft" : `Ihr habt alle ${ANZ(st)} Stationen geschafft`}</h2>
       ${h ? `<p class="hint">${esc(h)}</p>` : ""}<p>${PLAETZE_SPAETER}</p>${msgBox()}</div>`;
     return spielHuelle(st, null, lesen, out, `Stadtjagd: Hier ist ${kennung}. Wir sind fertig und haben eine Frage.`);
   }
@@ -1901,7 +1965,7 @@ function teamAnsicht(st, lesen) {
   }
 
   const s = st.station;
-  if (!s) return kopfAlt + out + `<div class="panel"><p>Das Spiel läuft gerade nicht.</p></div>` + (lesen ? "" : nav());
+  if (!s) return kopfPhase(st, lesen) + out + `<div class="panel"><p>Das Spiel läuft gerade nicht.</p></div>` + (lesen ? "" : nav());
 
   // Wechsel bei Mitlesenden (Rätsel offen, nächste Station): das neue Panel kurz umranden
   const neuKlasse = lesen && S.mitNeuBis > Date.now() ? "neu" : "";
@@ -1934,10 +1998,8 @@ function teamAnsicht(st, lesen) {
       <div class="wegfuss">${kompassChip()}${kompassDa() && !g.kal && (g.kompass !== "kalibrieren" || kalOk) ? `<button class="link" data-act="t-kal">Kompass einmessen</button>` : ""}</div>
       ${!lesen && !g.on && !st.testMode ? `<p class="small muted">Erst den Standort freigeben, dann könnt ihr einchecken.</p>` : ""}
       ${!lesen && !st.testMode && hasTarget && g.on && !g.pos ? `<p class="small muted">Sobald der Standort da ist, könnt ihr einchecken.</p>` : ""}
-      ${!lesen && g.on && st.status === "running" ? `<div class="share"><span class="dot"></span><span>Standort wird mit der Spielleitung geteilt${S.gps.sentAt ? ", zuletzt " + S.gps.sentAt : ""}. Euer Weg erscheint beim Abendessen im Rückblick.${S.wachHalten ? " Der Bildschirm bleibt an." : ""}</span></div>` : ""}`;
+      ${!lesen && g.on && st.status === "running" ? `<div class="share"><span class="dot"></span><span>Standort wird mit der Spielleitung geteilt. Nach dem Spiel können ihn auch die anderen Teams sehen.</span></div>` : ""}`;
   } else {
-    // Nach drei Fehlversuchen: Feld sperren und die Pause sichtbar herunterzählen, über dem Feld
-    const pause = pauseLaeuft(st);
     // Tipp: nach der ersten Denkpause aufdeckbar, danach für alle im Team sichtbar
     const tipp = s.tip ? `<div class="msg info"><b>Tipp:</b> ${esc(s.tip)}</div>`
       : s.tipAvailable ? (lesen ? `<p class="small muted">${ichSelbst ? "Du kannst" : esc(leitung) + " kann"} jetzt einen Tipp aufdecken.</p>`
@@ -1945,7 +2007,7 @@ function teamAnsicht(st, lesen) {
     const frage = String(s.riddle || "");
     out += `<div class="panel raetsel ${neuKlasse}"><div class="wo"><i>${HAKEN}</i><span>${esc(s.name)}</span></div>${okOben ? msgBox() : ""}
       <p class="riddle ${frage.length > 180 ? "lang" : ""}">${esc(frage)}</p>${tipp}
-      ${pause ? `<div class="msg err" id="pause" data-bis="${pauseEnde(st)}">${pauseText(pauseEnde(st))}</div>` : okOben ? "" : msgBox()}</div>`;
+      ${okOben ? "" : msgBox()}</div>`;
   }
   return spielHuelle(st, s, lesen, out, `Stadtjagd: Hier ist ${kennung}. Wir brauchen Hilfe bei Station ${s.position}.`);
 }
@@ -2013,22 +2075,18 @@ function abmeldenHTML() {
     : `<p style="text-align:center;margin:8px 0 0"><button class="link" data-act="t-logout-frage">Abmelden</button></p>`;
 }
 // Vor dem Start: Standort und Kompass schon freigeben, dann geht es beim Signal sofort los
-function vorbereitenHTML() {
+// haupt: auf der Seite der Teamleitung ist die Freigabe die eine Handlung, auf der Team-Karte steht schon "Zum Hochhalten"
+function vorbereitenHTML(haupt) {
   const g = S.gps;
-  return `<div class="panel"><h3>Schon mal vorbereiten</h3>
-    ${!g.on ? `<p class="small muted">Gebt Standort und Kompass jetzt frei, dann geht es beim Start sofort los.
-      Zum Ausprobieren zeigt der Pfeil danach auf die ${PROBEZIEL.name}.</p>
-      <button class="btn alt" data-act="t-gps">Standort und Kompass freigeben</button>`
-      : `<p class="small muted">Zum Ausprobieren zeigt der Pfeil auf die ${PROBEZIEL.name}.
-        Dreht euch einmal: Der Pfeil sollte in dieselbe Himmelsrichtung zeigen, egal wie ihr das Handy haltet.</p>
-      <div class="compass ${kompassKlasse()}"><svg viewBox="0 0 78 78" aria-hidden="true"><circle class="ring" cx="39" cy="39" r="35"/>
-        <polygon class="needle" id="needle" points="39,8 47,42 39,36 31,42" style="transform:rotate(${g.needle}deg)"/>
-        <text class="nq" x="39" y="48" text-anchor="middle">?</text></svg>
-        <div><div class="dist" id="dist">${g.pos ? fmtDist(haversine(g.pos, PROBEZIEL)) : "- -"}</div>
-          <div class="muted small" id="gstat">${esc(gpsNote())}</div></div></div>
+  return `<div class="panel ${g.on ? "probe" : ""}">${!g.on ? `<h3>Schon mal vorbereiten</h3>
+    <p class="muted">Gebt Standort und Kompass jetzt frei, dann geht es beim Start sofort los.</p>
+      <button class="btn ${haupt ? "" : "alt"}" data-act="t-gps">Standort und Kompass freigeben</button>`
+      : `<h3>Probiert den Kompass aus</h3><p class="muted">Dreht euch einmal: Der Pfeil bleibt in derselben Himmelsrichtung.</p>
+      ${kompassScheibeHTML(null, PROBEZIEL, true)}
+      <p class="muted small" id="gstat">${esc(gpsNote())}</p>
       ${kalOkHTML()}
       ${g.kompass === "tippen" ? `<button class="btn alt" data-act="t-gps">Kompass wieder einschalten</button>` : ""}
-      ${kompassDa() ? `<button class="btn alt" data-act="t-kal">Kompass einmessen</button>` : ""}`}
+      ${kompassDa() ? `<button class="link" data-act="t-kal">Kompass einmessen</button>` : ""}`}
     ${grobHTML()}${g.err ? `<div class="msg err">${esc(g.err)}</div>` : ""}</div>`;
 }
 
@@ -2062,7 +2120,7 @@ function selfieKamera(pos) {
   input.onchange = async () => {
     const f = input.files[0]; input.remove();
     if (!f) return;
-    try { S.selfie = { pos, ...(await fotoAusDatei(f)), status: "vorschau" }; S.msg = null; }
+    try { S.selfie = { pos, ...(await fotoAusDatei(f)), status: "vorschau" }; S.msg = null; S.team.tab = "weg"; S.fotoNeu = true; }
     catch { S.msg = { type: "err", ort: "selfie", text: "Dieses Foto lässt sich nicht lesen. Bitte noch einmal aufnehmen." }; }
     render();
   };
@@ -2108,27 +2166,40 @@ function fotoUrl(wer, pos, stempel, voll, route) {
   return null;
 }
 const fotoDatum = tag => tag ? new Date(tag + "T12:00:00").toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" }) : "";
+// Der Sucher: ein Team vor der Kamera, in der Mitte wird das eigene Tier hochgehalten
+function sucherHTML(name) {
+  const kopf = (x, y, r, kl) => `<g class="${kl}"><path class="leib" d="M${x - r * 1.75} 224a${r * 1.75} ${220 - y - r * 1.15} 0 0 1 ${r * 3.5} 0z"/><circle class="leib" cx="${x}" cy="${y}" r="${r}"/></g>`;
+  return `<svg class="sucher" viewBox="0 0 320 240" aria-hidden="true" style="--c:${teamFarbe(name) || "var(--feld)"}">
+    ${kopf(108, 122, 19, "hinten")}${kopf(212, 122, 19, "hinten")}${kopf(66, 148, 23, "vorn")}${kopf(254, 148, 23, "vorn")}${kopf(160, 142, 24, "vorn")}
+    <circle class="schild" cx="160" cy="66" r="34"/><text x="160" y="69">${teamEmoji(name)}</text>
+    <path class="ecke" d="M16 48V26a10 10 0 0 1 10-10h22M272 16h22a10 10 0 0 1 10 10v22M304 192v22a10 10 0 0 1-10 10h-22M48 224H26a10 10 0 0 1-10-10v-22"/></svg>`;
+}
 function selfieHTML(st, lesen, leitung, ichSelbst) {
   const p = st.selfie && st.selfie.pending, sf = lesen ? null : S.selfie;
   const pos = sf ? sf.pos : p.position, ersetzen = !p || p.position !== pos;
-  let h = `<div class="panel"><p class="muted small">Station ${pos} von ${st.totalStations}</p><h2>${ersetzen ? "Foto ersetzen" : esc(p.name)}</h2>`;
-  if (lesen) return h + `<div class="msg ok">Richtig gelöst! ${ichSelbst ? "Das Gruppenselfie nimmst du unter Teamleitung auf." : `Jetzt alle zu ${esc(leitung)} fürs Gruppenselfie.`}</div>
-    <p class="small muted">${KOFFER ? "Danach erscheint hier die Ziffer." : "Danach geht es weiter."}</p></div>`;
-  if (!sf) return h + `<div class="msg ok">Richtig! ${KOFFER ? "Die Ziffer gibt es nach dem Gruppenselfie." : "Jetzt noch das Gruppenselfie."}</div>
-    <p>Alle zusammen ins Bild, am besten mit der Station im Hintergrund.</p>
-    <button class="btn" data-act="t-selfie">Selfie aufnehmen</button>${msgBox("selfie")}
-    <p class="small muted">Das Foto sehen euer Team, die Spielleitung und beim Abendessen alle im Rückblick.</p>
-    ${S.selfieVersucht ? `<button class="link" data-act="t-selfie-skip" data-ort="selfie">Kamera geht nicht? Ohne Foto weiter</button>` : ""}</div>`;
-  if (sf.status === "fehler") return h + `<div class="msg err">Das Foto kam nicht durch: ${esc(sf.fehler || "keine Verbindung")}</div>
+  let h = `${S.msg && S.msg.type !== "ok" ? msgBox() : ""}<div class="panel selfie mitte"><div class="wo"><i>${HAKEN}</i><span>${ersetzen ? `Foto ersetzen, Station ${pos}` : esc(p.name)}</span></div>`;
+  if (lesen) return h + `<h2>${ichSelbst ? "Zeit fürs Gruppenselfie" : `Alle zu ${esc(leitung)} fürs Gruppenselfie`}</h2>${sucherHTML(st.team.name)}
+    <p class="muted">${ichSelbst ? "Das Foto nimmst du unter Teamleitung auf. " : ""}${KOFFER ? "Danach erscheint hier die Ziffer." : "Danach geht es weiter."}</p></div>` + albumHTML(st);
+  if (!sf) return h + `<h2>Gruppenselfie</h2><p>Alle zusammen ins Bild, am besten mit der Station im Hintergrund.</p>${sucherHTML(st.team.name)}
+    <p class="small muted">${KOFFER ? "Danach gibt es die Ziffer. " : ""}Das Foto sehen euer Team, die Spielleitung und nach dem Spiel auch die anderen Teams.</p></div>`;
+  if (sf.status === "fehler") return h + `<h2>Das Foto kam nicht durch</h2><div class="msg err">${esc(sf.fehler || "Keine Verbindung")}.</div>
     <img class="foto" src="${sf.url}" alt="Euer Foto">
-    <button class="btn" data-act="t-selfie-ok" data-wait="Wird hochgeladen …">Erneut senden</button>
-    ${ersetzen ? `<button class="btn alt" data-act="t-selfie-ab">Abbrechen</button>`
-      : `<button class="btn alt" data-act="t-selfie-skip" data-ort="selfie">Ohne Hochladen weiter</button>${msgBox("selfie")}
-        ${sf.gemerkt ? `<p class="small muted">Das Foto bleibt auf diesem Handy und wird nachgereicht, sobald wieder Netz da ist.</p>` : ""}`}</div>`;
-  return h + `<img class="foto" src="${sf.url}" alt="Vorschau eures Fotos"><p>Sind alle drauf?</p>
-    <div class="row2"><button class="btn" data-act="t-selfie-ok" data-wait="Wird hochgeladen …">Das nehmen wir</button>
-    <button class="btn alt" data-act="t-selfie">Noch mal</button></div>${msgBox("selfie")}
-    ${ersetzen ? `<button class="link" data-act="t-selfie-ab">Abbrechen, altes Foto behalten</button>` : ""}</div>`;
+    ${!ersetzen && sf.gemerkt ? `<p class="small muted" style="margin-top:12px">Ihr könnt weiterspielen: Das Foto bleibt auf diesem Handy und wird nachgereicht, sobald wieder Netz da ist.</p>` : ""}</div>`;
+  return h + `<h2>Sind alle drauf?</h2><img class="foto" src="${sf.url}" alt="Vorschau eures Fotos"></div>`;
+}
+// Die Knöpfe zum Selfie, unten in der Leiste
+function selfieLeisteHTML(st, lesen) {
+  const leitung = vorname(st.team.leaderName) || "eure Teamleitung";
+  if (lesen) return st.name && st.name === st.team.leaderName ? `<a class="btn" href="#/team">Zur Teamleitung</a>`
+    : `<p class="small" style="margin:0"><b>${esc(leitung)}</b> macht das Foto.</p>`;
+  const p = st.selfie && st.selfie.pending, sf = S.selfie, ersetzen = !p || (sf && p.position !== sf.pos), m = msgBox("selfie");
+  if (!sf) return `<button class="btn" data-act="t-selfie">Selfie aufnehmen</button>${m}
+    ${S.selfieVersucht ? `<button class="link" data-act="t-selfie-skip" data-ort="selfie">Kamera geht nicht? Ohne Foto weiter</button>` : ""}`;
+  if (sf.status === "fehler") return `<button class="btn" data-act="t-selfie-ok" data-wait="Wird hochgeladen …">Erneut senden</button>${m}
+    ${ersetzen ? `<button class="link" data-act="t-selfie-ab">Abbrechen, altes Foto behalten</button>` : `<button class="link" data-act="t-selfie-skip" data-ort="selfie">Ohne Hochladen weiter</button>`}`;
+  return `<div class="row2"><button class="btn alt" data-act="t-selfie">Noch mal</button>
+    <button class="btn" data-act="t-selfie-ok" data-wait="Wird hochgeladen …">Das nehmen wir</button></div>${m}
+    ${ersetzen ? `<button class="link" data-act="t-selfie-ab">Abbrechen, altes Foto behalten</button>` : ""}`;
 }
 function albumHTML(st) {
   const sf = st.selfie;
@@ -2152,7 +2223,7 @@ function fotoGrossHTML() {
   const f = liste.find(x => x.position === G.pos && (x.route || "echt") === (G.route || "echt"));
   if (!f) return "";
   const wer = G.team || "team", voll = fotoUrl(wer, G.pos, f.takenAt, true, G.route), klein = fotoUrl(wer, G.pos, f.takenAt, false, G.route);
-  const ersetzen = !G.team && S.view === "team" && st.selfie.on && st.selfie.replaceable === G.pos;
+  const ersetzen = !G.team && S.view === "team" && st.status === "running" && !st.place && st.selfie.on && st.selfie.replaceable === G.pos;
   const name = `stadtjagd-${G.team ? String(f.teamName).toLowerCase() + "-" : ""}station-${G.pos}.jpg`;
   return `<div class="fotogross" data-act="foto-zu" role="dialog" aria-modal="true" aria-label="Foto von Station ${G.pos}"><div>
     ${voll || klein ? `<img src="${voll || klein}" alt="Foto von Station ${G.pos}" data-act="foto-bild">` : ""}
@@ -3251,7 +3322,10 @@ const ACT = {
     return false;
   },
   "t-foto-ersetzen"(d) { S.gross = null; S.msg = null; selfieKamera(Number(d.pos)); },
-  "t-selfie-ab"() { S.selfie = null; S.msg = null; },
+  "t-selfie-ab"() {
+    const pos = S.selfie && S.selfie.pos, da = ((S.team.state && S.team.state.selfie && S.team.state.selfie.photos) || []).some(f => f.position === pos);
+    S.selfie = null; S.msg = null; S.team.tab = da ? "team" : "weg";
+  },
   async "t-selfie-ok"() {
     const sf = S.selfie, alt = S.team.state; if (!sf) return;
     try {
@@ -3263,6 +3337,7 @@ const ACT = {
       else S.msg = { type: "ok", text: "Das neue Foto ist gesichert." };
     } catch (e) {
       // Funkloch: das Foto bleibt auf dem Handy und wird nachgereicht. Lehnt der Server ab, steht der Grund da.
+      S.team.tab = "weg";   // dort steht, woran es lag
       sf.status = "fehler"; sf.fehler = String(e.message || "").replace(/\.$/, "");
       // Zeitstempel eines schon vorhandenen Fotos (Ersetzen): ein neueres im Abruf heißt, das hier kam doch an
       sf.altAt = ((alt.selfie && alt.selfie.photos) || []).filter(f => f.position === sf.pos).map(f => f.takenAt)[0] || null;
@@ -3274,7 +3349,7 @@ const ACT = {
     if (!p) { S.selfie = null; return; }
     const gemerkt = hatte && fotoMerken(st, S.selfie);
     const s = await eingabeRpc("team_selfie_skip", { p_code: S.team.code, p_position: p.position });
-    S.team.state = s; S.selfie = null;
+    S.team.state = s; S.selfie = null; S.team.tab = "weg";
     const z = s.digits ? s.digits[p.position - 1] : null;
     if (z != null) S.neueZiffer = { i: p.position - 1, bis: Date.now() + 8000 };
     S.msg = { type: "ok", text: geloestText(p.position, z) + (gemerkt ? " Das Foto wird nachgereicht, sobald das Netz reicht." : "") };
@@ -4485,7 +4560,8 @@ function render() {
   // body.fest stehen und die Seite ließe sich nicht mehr rollen (Review 15.10.2026, Befund 6)
   if (S.hoch && !$(".hochhalten")) S.hoch = false;
   const inh2 = $("#inhalt");
-  if (inh2 && S.team.scroll && S.team.scrollTab === S.team.tab) inh2.scrollTop = S.team.scroll;
+  // Neue Phase (gelöst, Foto dran, nächste Station): wieder oben anfangen
+  if (inh2 && S.team.scroll && S.team.scrollTab === S.team.tab && S.feldKontext === kontext) inh2.scrollTop = S.team.scroll;
   S.team.gezeichnet = inh2 ? S.team.tab : null;
   const tf2 = $("#teamfeld");
   if (tf2) {
@@ -4536,7 +4612,7 @@ const ruhig = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const KURVE = "cubic-bezier(.32,.72,.2,1)", FEDER = "cubic-bezier(.34,1.45,.5,1)";
 const bewege = (el, bilder, opt) => el && el.animate && !ruhig() ? el.animate(bilder, { fill: "backwards", easing: KURVE, ...opt }) : null;
 const summen = () => { try { if (navigator.vibrate) navigator.vibrate(30); } catch { /* iPhone, oder noch kein Tipp */ } };
-let letzterMoment = null, buehne = null;
+let letzterMoment = null, buehne = null, dabeiVorher = null;
 function bewegungen() {
   const st = S.view === "team" || S.view === "public" ? aktiverStand() : null;
   const gleiten = S.gleiten, schuetteln = S.schuetteln; S.gleiten = S.schuetteln = null;
@@ -4554,14 +4630,46 @@ function bewegungen() {
   }
   if (document.hidden || INTRO.an) return;   // was im Hintergrund passiert, holt das nächste Zeichnen nach
   if (auslosungZeigen(st)) return;
+  // Eben angemeldet: der Stempel springt auf, einmal
+  const dabei = S.view === "public" && S.pub && S.pub.status === "registration" ? !!S.myName : null;
+  if (dabei && dabeiVorher === false) {
+    summen(); bewege($(".dabeisein .stempel"), [{ transform: "scale(0)" }, { transform: "scale(1)" }], { duration: 520, easing: FEDER });
+    document.querySelectorAll(".dabeisein > :not(.stempel)").forEach((x, i) => bewege(x, [{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 320, delay: 220 + i * 70 }));
+  }
+  if (dabei != null) dabeiVorher = dabei;
+  if (S.fotoNeu) { S.fotoNeu = false; bewege($("img.foto"), [{ opacity: 0, transform: "scale(.94)", filter: "brightness(2)" }, { opacity: 1, transform: "none", filter: "none" }], { duration: 420 }); }
   if (!st || !st.team) return;
-  const neu = { k: [st.team.id || st.team.name, !!st.testMode, st.startedAt].join("|"), n: geloest(st), pos: st.station && st.station.position, da: !!st.checkedIn }, alt = letzterMoment;
+  // Nur, solange der Name wirklich dran ist: beim Selfie nennt der Server schon die nächste Station
+  const G = st.station && !st.checkedIn && selfiePos(st, S.view !== "team") == null ? geheimStand(st, st.station) : null;
+  const neu = { k: [st.team.id || st.team.name, !!st.testMode, st.startedAt].join("|"), n: geloest(st), pos: st.station && st.station.position, da: !!st.checkedIn,
+    zu: !!G && !G.klar, foto: selfiePos(st, S.view !== "team") }, alt = letzterMoment;
   if (!alt || alt.k !== neu.k || st.status !== "running") { letzterMoment = neu; return; }
   if (S.hoch || S.gross || S.team.uebergabe || S.team.hilfe) return;   // hinter einem Fenster nicht: es kommt nach dem Schließen
   letzterMoment = neu;
+  if (alt.zu && G && !neu.zu && neu.pos === alt.pos && !$(".ort h2")) neu.zu = true;   // im Reiter Team lesbar geworden: der Moment wartet
   if (neu.n < alt.n) { neu.n = alt.n; return; }   // verspätete alte Antwort: der nächste Abruf feiert nicht noch einmal
   if (neu.n > alt.n) stationFeiern(st);
   else if (neu.da && !alt.da && neu.pos === alt.pos) ankommen();
+  else if (neu.foto != null && alt.foto == null && !S.selfie) selfieAuf();
+  else if (alt.zu && G && !neu.zu && neu.pos === alt.pos) nameLesbar(st.station.name);
+}
+// Rätsel gelöst, Foto dran: der Sucher stellt scharf
+function selfieAuf() {
+  summen();
+  bewege($(".wo i"), [{ transform: "scale(0)" }, { transform: "scale(1)" }], { duration: 420, easing: FEDER });
+  bewege($(".sucher"), [{ opacity: 0, transform: "scale(1.12)", filter: "blur(6px)" }, { opacity: 1, transform: "none", filter: "none" }], { duration: 560, delay: 120 });
+}
+// Der letzte Buchstabe ist eingerastet: der Name klappt einmal durch und steht groß da, dann kommt der Ortshinweis
+function nameLesbar(name) {
+  summen();
+  const h = $(".ort h2"), hinweis = $(".ort .hint");
+  if (!h || ruhig() || !h.animate) return;
+  h.innerHTML = String(name).split(" ").map(w => `<span class="nw">${[...w].map(c => `<span class="bu">${esc(c)}</span>`).join("")}</span>`).join(" ");
+  const bu = [...h.querySelectorAll(".bu")];
+  const farbe = getComputedStyle(h).color, orange = getComputedStyle(document.documentElement).getPropertyValue("--flag-text").trim() || farbe;
+  bu.forEach((b, i) => bewege(b, [{ opacity: 0, transform: "perspective(200px) translateY(-.2em) rotateX(-90deg)", color: orange }, { opacity: 1, transform: "perspective(200px) rotateX(16deg)", color: orange, offset: .6 }, { opacity: 1, transform: "none", color: farbe }], { duration: 520, delay: i * 34 }));
+  bewege(hinweis, [{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 360, delay: bu.length * 34 + 260 });
+  setTimeout(() => { if (h.isConnected) h.textContent = name; }, bu.length * 34 + 560);
 }
 // Eine Bühne über allem. zeiten: Zeitgeber, die beim Beenden wegfallen; danach() läuft in jedem Fall genau einmal
 function buehneAuf(klasse, html, danach) {
@@ -4599,12 +4707,15 @@ function ankommen() {
   }, 780);
 }
 // Station geschafft: der Ring hat ein Stück je Station, das neue läuft ein, die Zahl springt weiter
+const ringMass = a => { const U = 2 * Math.PI * 118, luecke = a > 1 ? 12 : 0; return { U, luecke, L: U / a - luecke }; };
+function ringHTML(n, a) {
+  const { U, luecke, L } = ringMass(a), R = 118;
+  return `<div class="uhrwerk"><svg viewBox="0 0 264 264" aria-hidden="true">${Array.from({ length: a }, (_, i) => `<circle class="${i < n ? "done" : ""}" cx="132" cy="132" r="${R}" stroke-dasharray="${L.toFixed(1)} ${(U - L).toFixed(1)}" transform="rotate(${(-90 + (i * U / a + luecke / 2) / U * 360).toFixed(2)} 132 132)"/>`).join("")}</svg>${n >= a ? `<div class="haken">${HAKEN}</div>` : `<div class="zahl"><b>${n}</b>von ${a}</div>`}</div>`;
+}
 function stationFeiern(st) {
-  const n = geloest(st), a = ANZ(st), alle = n >= a, z = KOFFER ? (st.digits || [])[n - 1] : null;
-  const R = 118, U = 2 * Math.PI * R, luecke = a > 1 ? 12 : 0, L = U / a - luecke;
-  const teile = Array.from({ length: a }, (_, i) => `<circle class="${i < n ? "done" : ""}" cx="132" cy="132" r="${R}" stroke-dasharray="${L.toFixed(1)} ${(U - L).toFixed(1)}" transform="rotate(${(-90 + (i * U / a + luecke / 2) / U * 360).toFixed(2)} 132 132)"/>`);
+  const n = geloest(st), a = ANZ(st), alle = n >= a, z = KOFFER ? (st.digits || [])[n - 1] : null, { U, L } = ringMass(a);
   const b = buehneAuf("feier", `<h1>${alle ? (a === 1 ? "Station geschafft" : `Alle ${a} Stationen geschafft`) : `Station ${n} geschafft`}</h1>
-    <div class="uhrwerk"><svg viewBox="0 0 264 264" aria-hidden="true">${teile.join("")}</svg>${alle ? `<div class="haken">${HAKEN}</div>` : `<div class="zahl"><b>${n}</b>von ${a}</div>`}</div>
+    ${ringHTML(n, a)}
     <p>${z != null ? `Eure Ziffer: ${z}` : alle ? `Stark, Team ${esc(st.team.name)}!` : `Weiter zu Station ${n + 1}`}</p>`, () => {
       const e = document.querySelectorAll(".etappen i")[n - 1]; if (e && !ruhig()) e.classList.add("fuellt"); });
   b.el.onclick = () => buehneZu(true);
@@ -4792,7 +4903,8 @@ setInterval(() => {
   const sd = $("#stand");
   if (sd) { const alt = S.zuletzt && Date.now() - S.zuletzt > 30000; sd.hidden = !alt; if (alt) sd.textContent = "Stand " + uhrzeit(S.zuletzt); }
   const p = $("#pause"); if (!p) return;
-  if (Number(p.dataset.bis) <= Date.now()) render(); else p.textContent = pauseText(Number(p.dataset.bis));
+  const bis = Number(p.dataset.bis);
+  if (bis <= Date.now()) render(); else { p.querySelector("b").textContent = pauseText(bis); p.querySelector(".rest").style.strokeDashoffset = pauseRing(bis); }
 }, 1000);
 setInterval(() => {
   if (document.hidden || (fingerSeit && Date.now() - fingerSeit < 3000)) return;

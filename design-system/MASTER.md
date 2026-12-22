@@ -180,7 +180,10 @@ um (`white-space: nowrap`), nur davor.
 | **Reiter** | `.ftabs` | 64 px hoch, die Pille gleitet zum gewählten Reiter |
 | **Versuche** | `.punkte` | drei Punkte, ein Fehlversuch wird zum roten Ring; der Satz unter dem Feld sagt dasselbe in Worten |
 | **Bühne** | `#buehne` | ganzer Bildschirm außerhalb von `#app`, für Auslosung und „Station geschafft“ |
-| **Verschlüsselter Name** | `.geheim` | `--mono`, feste Zellen (0,64 em breit, 1,2 em hoch); offen in Orange, eingerastet in `--ink`, Fortschrittsbalken |
+| **Verschlüsselter Name** | `.geheim` | `--mono`, Klapptafel: verschlüsselt ein dunkles Plättchen (`--tafel`, Zeichen #FF8A4C), eingerastet nur noch der Buchstabe in `--ink`. Größe nach dem längsten Wort, höchstens 34 px, lange Namen 24 px. Vorschau der Spielleitung ohne Plättchen |
+| **Denkpause** | `.pause` | Ring 84 px mit Restzeit in der Leiste, an der Stelle des Antwortfelds |
+| **Sucher** | `.sucher` | Gruppenselfie: Rahmenecken, Team in Teamfarbe, das eigene Tier hochgehalten |
+| **Mitglieder** | `ul.names.leute` | zwei Spalten, Leitung zuerst und fett, darunter „Leitung“ in `--muted` |
 | **Dialog** | `.overlay .dialog` | oben ausgerichtet, scrollbar, Radius 14 px, Innenabstand 24 px, immer mit sichtbarem Abbrechen |
 | **Hochformat-Hinweis** | `.quer` | Handy mit Notch dreht sich im Uhrzeigersinn, Pfeil gleiche Richtung |
 | **Album** | `.album` | 5 quadratische Kacheln, leere gestrichelt mit Nummer |
