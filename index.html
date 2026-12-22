@@ -270,7 +270,6 @@ ul.names.leute .chip.leit{display:block;margin:0;padding:0;border:0;background:n
 .kchip{display:inline-flex;margin-top:6px;white-space:nowrap}
 .kchip.ok{background:var(--ok-bg);color:var(--ok);border-color:transparent}
 .kchip.warn{background:var(--warn-bg);color:var(--warn);border-color:transparent}
-.names .del{min-width:42px;min-height:42px;padding:0;margin:0 0 0 6px;font-size:var(--fs-l);line-height:1}
 .fehlt{color:var(--err);font-weight:600}
 .row2{display:flex;gap:8px}.row2 .btn{flex:1}
 .ueber .row2 .btn.alt{flex:none;width:auto}
@@ -449,7 +448,81 @@ th{font:600 var(--fs-s) var(--body);color:var(--muted)}
 .lv .kartefeld #map{height:calc(100vh - 230px);min-height:420px;margin-top:0}
 .lv .kartefeld #map.full{position:fixed!important;inset:0;height:100vh;height:100dvh;min-height:0;z-index:50;border-radius:0}
 .kartefuss{margin-top:8px}
-.inhalt900{max-width:900px}
+/* Spielleitung (Durchsicht 22.12.2026): jeder Reiter nutzt die Breite, am Laptop in zwei Spalten, darunter in einer */
+.areiter{max-width:1400px}
+.akopf .btn.alt{background:var(--card)}
+.akopf + .tabs,.msg + .tabs{margin-top:16px}
+main.voll .tabs{gap:4px;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:none;text-shadow:none}
+main.voll .tabs button{min-height:44px;padding:0 14px;border:0;border-radius:10px}
+main.voll .tabs button[aria-selected="true"]{background:color-mix(in srgb,var(--flag) 24%,var(--card))}
+/* Tablet hochkant: alle acht Reiter in eine Zeile, sonst rutscht „Daten löschen“ aus der Leiste */
+@media (max-width:1023px){main.voll .tabs{gap:2px}main.voll .tabs button{padding:0 8px;font-size:var(--fs-s)}}
+.raster{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:16px;align-items:start;text-shadow:none}
+.areiter > .raster:first-child{margin-top:16px}
+.raster > .panel,.spalte > .panel,.spalte > .msg{margin-top:0}
+.spalte{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0}
+.areiter .panel > h3 + p,.areiter .bar + p{margin-top:4px}
+.areiter .panel p{max-width:72ch}
+@media (min-width:1024px){
+  .raster.liste-links{grid-template-columns:minmax(0,1fr) minmax(340px,400px)}
+  .raster.liste-rechts{grid-template-columns:minmax(340px,400px) minmax(0,1fr)}
+  .raster.gleich{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .raster.karte-rechts{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+}
+/* Teilnehmende: nach Teams, Löschen erst nach dem Antippen einer Person */
+.kopfzahl{display:flex;align-items:baseline;gap:8px}
+.leute-raster{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,232px),1fr));gap:16px 24px;margin-top:16px;align-items:start}
+.leute-raster .tgr:not(:has(li:not([hidden]))){display:none}
+.leute-raster .tgr h4{display:flex;align-items:center;gap:8px;margin:0;padding-bottom:8px;border-bottom:1px solid var(--line);font:600 var(--fs-m)/1.2 var(--head)}
+.leute-raster .tgr h4 i{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;flex:none;font-style:normal;font-size:var(--fs-s);background:color-mix(in srgb,var(--tc) 16%,var(--card));border:2px solid var(--tc)}
+.leute-raster .tgr h4 span{margin-left:auto;color:var(--muted);font:500 var(--fs-s) var(--body)}
+ul.names.personen{columns:auto;margin:0;font-size:var(--fs-m)}
+ul.names.personen.flach{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,232px),1fr));gap:0 24px;margin-top:16px}
+ul.names.personen li{gap:8px;padding:0;border:0}
+.pers{flex:1;min-width:0;min-height:44px;padding:0 8px;margin:0 -8px;border:0;border-radius:8px;background:none;color:var(--ink);font:500 var(--fs-m)/1.25 var(--body);text-align:left;overflow-wrap:anywhere;cursor:pointer}
+.pers small{color:var(--muted);font-size:var(--fs-s)}
+ul.names.personen li.offen{background:var(--paper);border-radius:10px;margin:0 -8px;padding:0 4px 0 8px}
+ul.names.personen li.offen .btn{margin:4px 0;min-height:44px}
+.niemand{display:none;margin-top:16px}
+.panel:has(.names.personen li):not(:has(.names.personen li:not([hidden]))) .niemand{display:block}
+/* Stationen: Nummer, Name, dann feste Felder untereinander */
+.strow{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:4px 12px;padding:16px 0;border-top:1px solid var(--line);align-items:start;scroll-margin:16px}
+p + .strow,p + .eform{margin-top:16px}
+.strow .nr{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--flag);color:var(--flag-ink);font:700 var(--fs-m) var(--head)}
+.strow .nr.haus{background:var(--tafel)}
+.strow .nr.haus svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.strow h3{padding-top:6px;overflow-wrap:anywhere}
+.strow .btn{margin:0;min-height:44px}
+.felder{display:grid;grid-template-columns:96px minmax(0,1fr);gap:4px 12px;margin:8px 0 0;font-size:var(--fs-s);line-height:1.45}
+.felder dt{color:var(--muted)}
+.felder dd{margin:0;overflow-wrap:anywhere}
+.routenkarte{padding:0;overflow:hidden}
+.routenkarte #rkarte{height:320px;background:var(--paper);z-index:0}
+.routenkarte p{padding:12px 16px}
+@media (min-width:700px) and (max-width:1023px){.routenkarte{order:-1}}
+@media (min-width:1024px){.routenkarte{position:sticky;top:16px}.routenkarte #rkarte{height:calc(100vh - 260px);min-height:400px}}
+.eform{padding:16px 0;border-top:1px solid var(--line);scroll-margin:16px}
+.eform .efelder{display:grid;gap:16px 24px;margin-top:12px}
+.eform .efelder > div{min-width:0}
+@media (min-width:1024px){.eform .efelder.zwei{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Speichern bleibt beim langen Formular in Sicht */
+.eknoepfe{position:sticky;bottom:0;z-index:2;display:flex;gap:8px;margin-top:16px;padding:12px 0;background:var(--card);border-top:1px solid var(--line)}
+.eknoepfe .btn{margin:0;min-height:48px;padding:0 16px;font-size:var(--fs-m)}
+/* Einstellungen und Fotos */
+.schaltzeile{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-top:16px}
+.schaltzeile > div{flex:1;min-width:160px}
+.schaltzeile .btn{margin:0;width:auto;min-height:48px;font-size:var(--fs-m)}
+.areiter .panel > .btn.sm{min-height:48px;margin:16px 0 0;padding:0 16px;font-size:var(--fs-m)}
+/* Daten löschen: erst der Bestand, dann eine Zeile je Löschung, der Knopf rechts */
+.bestand{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:16px;margin:16px 0 0}
+.bestand div{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:4px}
+.bestand dt{color:var(--muted);font-size:var(--fs-s);line-height:1.3}
+.bestand dd{margin:0;font:700 var(--fs-xxl)/1 var(--head);font-variant-numeric:tabular-nums}
+.loeschzeile{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:16px 0;border-top:1px solid var(--line)}
+.loeschzeile:first-of-type{border-top:0;padding-top:0}.loeschzeile:last-of-type{padding-bottom:0}
+.loeschzeile p{margin-top:4px}
+.loeschzeile .btn{margin:0;font-size:var(--fs-m);min-height:48px}
+@media (min-width:700px){.loeschzeile{grid-template-columns:minmax(0,1fr) 264px;align-items:center;gap:24px}}
 #zuletzt:empty{display:none}
 .ticker{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:2px 16px}.ticker button{display:flex;gap:10px;align-items:baseline;width:100%;min-height:42px;border:0;background:none;text-align:left;font:inherit;color:inherit;cursor:pointer}.ticker time{color:var(--muted);font-variant-numeric:tabular-nums}.ticker .ok time{color:var(--ok)}.ticker .err time{color:var(--err)}
 .nw{white-space:nowrap}
@@ -466,8 +539,8 @@ th{font:600 var(--fs-s) var(--body);color:var(--muted)}
 .teamliste .grp{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;gap:12px;padding:8px 16px;font:700 var(--fs-s)/1.3 var(--body);color:var(--muted);background:var(--paper);border-bottom:1px solid var(--line)}
 .teamliste .grp.err{color:var(--err);background:var(--err-bg)}
 .teamliste .row{border-bottom:1px solid var(--line);background:var(--card);transition:background-color .16s cubic-bezier(.32,.72,.4,1)}
-.teamliste .row.p-fehler{box-shadow:inset 4px 0 0 var(--err)}
-.teamliste .row.p-warn{box-shadow:inset 4px 0 0 var(--warn)}
+.teamliste .row.p-fehler{background:color-mix(in srgb,var(--err) 6%,var(--card))}
+.teamliste .row.p-warn{background:color-mix(in srgb,var(--warn) 7%,var(--card))}
 .teamliste .row.sel{background:color-mix(in srgb,var(--flag) 8%,var(--card))}
 .teamliste .row-top{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 8px}
 .teamliste .row-top .btn{margin:0;flex:none;min-height:44px}
@@ -529,8 +602,8 @@ select.sm{width:auto;max-width:100%;font-size:var(--fs-m);padding:6px 8px;margin
 .btn.warn{background:var(--err-btn);color:#fff}
 .btn.warn:disabled{background:var(--line);color:var(--muted)}
 .btn.warnrand{background:transparent;color:var(--err);border:1.5px solid var(--err)}
-.panel.danger{border-color:var(--err);border-left-width:4px}
-.panel.danger h3{color:var(--err)}
+.panel.danger{border-color:var(--err)}
+.panel.danger > h3{color:var(--err)}
 /* Nach dem Auslosen: großes Team-Zeichen, damit sich die Gruppen finden */
 .teamkarte{text-align:center}
 .teamkarte .kreis{width:min(56vw,220px);aspect-ratio:1;border-radius:50%;margin:10px auto 12px;display:grid;place-items:center;
@@ -730,9 +803,7 @@ button,a,select,[role=button],.tl-name{touch-action:manipulation}
 /* Marker und Ziehgriffe: sichtbar klein, die Trefferfläche 44 px */
 .mhit,.egriff-hit{display:grid;place-items:center}
 .egriff-hit{touch-action:none}
-/* Teilnehmende: das Löschkreuz steht am rechten Rand statt direkt hinter dem Namen */
 ul.names li{display:flex;align-items:center;gap:8px}
-ul.names li .del{margin-left:auto;min-width:44px;min-height:44px}
 /* Dialoge oben statt mittig und scrollbar: die Bildschirmtastatur verdeckt sonst die Knöpfe */
 .overlay{align-items:start;overflow:auto;padding-top:max(16px,6vh);overscroll-behavior:contain}
 .fotogross{cursor:pointer}
@@ -745,9 +816,12 @@ input[type=date]{min-height:50px}
 @media (min-width:700px){main:not(.wide):not(.voll){max-width:600px}.compass.gross{--d:400px}:root{--fs-zahl:56px}}
 /* Spielleitung am Handy (Durchsicht 02.11.2026): Reiter in Reihen, Teilnehmende einspaltig, Zeitachse ohne Nummern, Schalter neben dem Titel */
 @media (max-width:600px){
-  .tabs{flex-wrap:wrap;overflow:visible;gap:0 2px}
-  .tabs button{padding:10px 5px;font-size:var(--fs-s)}
+  main.voll .tabs{flex-wrap:wrap;overflow:visible;gap:0;margin-inline:-8px}
+  main.voll .tabs button{padding:0 7px;font-size:var(--fs-s)}
+  main.voll{padding-inline:16px}
   ul.names{columns:1}
+  .strow{grid-template-columns:32px minmax(0,1fr)}.strow .btn{grid-column:2;justify-self:start;margin-top:8px}
+  .felder{grid-template-columns:minmax(0,1fr);gap:0}.felder dd + dt{margin-top:8px}
   .tl-bar .st{width:10px;height:10px;margin-left:-5px;top:6px;font-size:0;border-width:2px}
   .akopf > .brand{order:-2;flex:1 1 calc(100% - 56px);min-width:0}
   .akopf > .akt{display:contents}
@@ -2294,7 +2368,7 @@ const alleStationen = st => [...(st.testStation ? [st.testStation] : []), ...(st
 const aktiv = st => st.aktiveStationen || st.stations || [];
 function startZeile(route, st) {
   const sp = startFuer(st, route);
-  if (S.admin.startEdit === route) return `<div class="stack" style="border-top:1px solid var(--line);padding-top:12px;margin-top:12px">
+  if (S.admin.startEdit === route) return `<div class="eform">
       <h3>Start</h3>
       <div style="margin-top:8px"><label for="sp-name">Name</label><input id="sp-name" value="${esc(sp.name)}"></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
@@ -2303,17 +2377,17 @@ function startZeile(route, st) {
       <div style="margin-top:10px"><button class="btn sm alt" data-act="a-startpkt-hier">Meinen Standort übernehmen</button> <span class="small muted" id="sp-here"></span></div>
       <div style="margin-top:6px"><button class="btn sm" data-act="a-startpkt-save" data-route="${route}" data-wait="Wird gespeichert …" data-enter-ziel>Speichern</button>
         <button class="btn sm alt" data-act="a-startpkt-cancel">Abbrechen</button></div>${msgBox("start")}</div>`;
-  return `<div style="border-top:1px solid var(--line);padding:12px 0;display:flex;gap:10px;align-items:flex-start">
-      <b style="width:20px;display:grid;place-items:center">${HAUS}</b>
-      <div style="flex:1"><h3>Start: ${esc(sp.name)}</h3>
-        <p class="small muted">Von hier läuft die erste Etappe. Koordinaten: <span style="white-space:nowrap">${Number(sp.lat).toFixed(5)}, ${Number(sp.lng).toFixed(5)}</span></p></div>
+  return `<div class="strow"><span class="nr haus">${HAUS}</span>
+      <div><h3>Start: ${esc(sp.name)}</h3>
+        <dl class="felder"><dt>Standort</dt><dd class="nw">${Number(sp.lat).toFixed(5)}, ${Number(sp.lng).toFixed(5)}</dd></dl></div>
       <button class="btn sm alt" data-act="a-startpkt-edit" data-route="${route}">Bearbeiten</button></div>`;
 }
 function stationZeile(s, st) {
   return S.admin.edit === s.id ? `
-        <div class="stack" style="border-top:1px solid var(--line);padding-top:12px;margin-top:12px">
+        <div class="eform">
           <h3>${s.route === "test" ? "Teststation" : "Station " + s.position}</h3>
-          <div style="margin-top:8px"><label for="e-name">Name</label><input id="e-name" value="${esc(s.name)}"></div>
+          <div class="efelder zwei"><div>
+          <div><label for="e-name">Name</label><input id="e-name" value="${esc(s.name)}"></div>
           <div style="margin-top:8px"><label for="e-hint">Ortshinweis</label><textarea id="e-hint">${esc(s.locationHint)}</textarea></div>
           <div style="margin-top:8px"><label for="e-riddle">Rätsel</label><textarea id="e-riddle">${esc(s.riddle)}</textarea></div>
           <div style="display:grid;grid-template-columns:2fr 1fr${KOFFER ? " 1fr" : ""};gap:8px;margin-top:8px">
@@ -2327,7 +2401,7 @@ function stationZeile(s, st) {
             <div><label for="e-lng">Länge</label><input id="e-lng" inputmode="decimal" value="${s.lng ?? ""}"></div></div>
           <div style="margin-top:10px"><button class="btn sm alt" data-act="a-here">Meinen Standort übernehmen</button>
             <span class="small muted" id="e-here"></span></div>
-          <div style="margin-top:16px;border-top:1px solid var(--line);padding-top:12px">
+          </div><div>
             <h3>Name entschlüsseln</h3>
             <p class="small muted" style="margin-top:4px">Drei Kreise um die Station: Zieh an den weißen Punkten oder trag die Meter ein.
               Die gestrichelte Linie ist der direkte Weg von der Station davor. Das blaue 🐾 ist ein Probe-Team zum Verschieben.</p>
@@ -2336,20 +2410,19 @@ function stationZeile(s, st) {
               <div><label for="e-beginn"><i class="efarbe" style="--c:#2F6E9E"></i>Entschlüsseln beginnt bei (m)</label><input id="e-beginn" inputmode="numeric" value="${s.revealStartM ?? ""}" ${S.admin.karte && S.admin.karte.aus ? "disabled" : ""}></div>
               <div><label for="e-klar"><i class="efarbe" style="--c:#2E7D4F"></i>Ganz lesbar ab (m)</label><input id="e-klar" inputmode="numeric" value="${s.revealClearM ?? ""}" ${S.admin.karte && S.admin.karte.aus ? "disabled" : ""}></div></div>
             <p class="small muted" id="e-etappe" style="margin-top:6px"></p>
-            <div style="margin-top:8px"><button class="btn sm ${S.admin.karte && S.admin.karte.aus ? "" : "alt"}" data-act="a-geheim-aus" aria-pressed="${!!(S.admin.karte && S.admin.karte.aus)}">${S.admin.karte && S.admin.karte.aus ? "Name sofort lesbar. Verschlüsseln einschalten" : "Nicht verschlüsseln"}</button>
+            <div style="margin-top:8px"><button class="btn sm alt" data-act="a-geheim-aus" aria-pressed="${!!(S.admin.karte && S.admin.karte.aus)}">${S.admin.karte && S.admin.karte.aus ? "Name sofort lesbar. Verschlüsseln einschalten" : "Nicht verschlüsseln"}</button>
               <button class="btn sm alt" data-act="a-geheim-vorschlag">Vorschlag aus der Etappe (60 % und 30 %)</button></div>
             <div class="evorschau"><div class="small muted" id="e-wo"></div><div class="geheim" id="e-vorschau" style="margin-top:6px"></div></div>
-          </div>
-          <div style="margin-top:6px"><button class="btn sm" data-act="a-save" data-wait="Wird gespeichert …" data-id="${s.id}" data-enter-ziel>Speichern</button>
+          </div></div>
+          <div class="eknoepfe"><button class="btn sm" data-act="a-save" data-wait="Wird gespeichert …" data-id="${s.id}" data-enter-ziel>Speichern</button>
             <button class="btn sm alt" data-act="a-cancel">Abbrechen</button></div>
         </div>` : `
-        <div style="border-top:1px solid var(--line);padding:12px 0;display:flex;gap:10px;align-items:flex-start">
-          <b style="font:700 var(--fs-xl) var(--head);color:var(--flag);width:20px">${s.route === "test" ? "T" : s.position}</b>
-          <div style="flex:1"><h3>${esc(s.name)}</h3>
-            <p class="small">Ortshinweis: ${offen(s.locationHint) ? '<span class="fehlt">fehlt</span>' : esc(s.locationHint)}</p>
-            <p class="small">Rätsel: ${offen(s.riddle) ? '<span class="fehlt">fehlt</span>' : esc(s.riddle)}</p>
-            <p class="small muted">Lösung: ${offen(s.answer) ? '<span class="fehlt">fehlt</span>' : esc(s.answer)}${KOFFER ? `, Ziffer ${s.digit}` : ""}, Radius ${s.radiusM} m, ${s.revealStartM != null ? `Name verschlüsselt, löst sich von ${s.revealStartM} m bis ${s.revealClearM} m auf` : "Name sofort lesbar"}${s.tip ? `, Tipp: ${esc(s.tip)}` : ""}<br>
-            Koordinaten: ${s.lat != null ? `<span style="white-space:nowrap">${Number(s.lat).toFixed(5)}, ${Number(s.lng).toFixed(5)}</span>` : "fehlen noch"}</p></div>
+        <div class="strow" id="st-${esc(s.id)}"><span class="nr">${s.route === "test" ? "T" : s.position}</span>
+          <div><h3>${esc(s.name)}</h3>
+            <dl class="felder">${[["Ortshinweis", s.locationHint], ["Rätsel", s.riddle], ["Lösung", s.answer]].map(([k, v]) => `<dt>${k}</dt><dd>${offen(v) ? '<span class="fehlt">fehlt</span>' : k === "Lösung" ? `<b>${esc(v)}</b>` : esc(v)}</dd>`).join("")}
+              ${KOFFER ? `<dt>Ziffer</dt><dd>${s.digit}</dd>` : ""}${s.tip ? `<dt>Tipp</dt><dd>${esc(s.tip)}</dd>` : ""}
+              <dt>Name</dt><dd>${s.revealStartM != null ? `verschlüsselt, löst sich von ${s.revealStartM} m bis ${s.revealClearM} m auf` : "sofort lesbar"}</dd>
+              <dt>Standort</dt><dd>${s.lat != null ? `<span class="nw">${Number(s.lat).toFixed(5)}, ${Number(s.lng).toFixed(5)}</span>` : '<span class="fehlt">fehlt</span>'}, Radius ${s.radiusM} m</dd></dl></div>
           <button class="btn sm alt" data-act="a-edit" data-id="${s.id}">Bearbeiten</button>
         </div>`;
 }
@@ -2377,6 +2450,31 @@ function ekVorgaenger() {
 }
 const ekPunkt = (mitte, k, m) => { const w = EK[k].winkel * Math.PI / 180;
   return [mitte[0] + m * Math.cos(w) / 111320, mitte[1] + m * Math.sin(w) / (111320 * Math.cos(mitte[0] * Math.PI / 180))]; };
+// Mit dem Formular verschwindet die Übersichtskarte, die Zeilen rücken: nach dem Zeichnen zum Formular rollen
+const zumFormular = () => requestAnimationFrame(() => $(".eform")?.scrollIntoView({ block: "start" }));
+// Übersichtskarte im Reiter Stationen. render() baut #app alle 10 s neu: die fertige Karte wird dann nur wieder eingehängt,
+// sonst flackerte sie und verlöre ihren Ausschnitt. Neu gebaut wird sie erst, wenn sich an der Route etwas ändert.
+let rkarte = null;
+async function routenKarte() {
+  const st = S.admin.state, sp = startFuer(st, "echt"), orte = (st.stations || []).filter(s => s.lat != null && s.lng != null);
+  const stand = JSON.stringify([sp, orte.map(s => [s.id, s.position, s.name, s.lat, s.lng])]);
+  if (rkarte && rkarte.stand === stand) { $("#rkarte").replaceWith(rkarte.el); rkarte.map.invalidateSize({ animate: false }); return; }
+  try { await loadLeaflet(); } catch (e) { const el = $("#rkarte"); if (el) el.innerHTML = `<p class="msg err" style="margin:16px">${esc(e.message)}</p>`; return; }
+  const el = $("#rkarte"); if (!el || el._leaflet_id) return;   // inzwischen anderer Reiter oder schon gebaut
+  if (rkarte) karteAbbauen(rkarte.map);
+  const m = L.map(el, { scrollWheelZoom: false, dragging: !matchMedia("(pointer: coarse)").matches }), punkte = [[sp.lat, sp.lng], ...orte.map(s => [s.lat, s.lng])];
+  m.fitBounds(L.latLngBounds(punkte).pad(.12));
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(m);
+  L.polyline(punkte, { color: "#17302A", weight: 3, dashArray: "2 8", lineCap: "round" }).addTo(m);
+  const marke = (ort, html, name) => L.marker(ort, { icon: L.divIcon({ html, className: "mhit", iconSize: [44, 44], iconAnchor: [22, 22] }) }).addTo(m).bindTooltip(esc(name));
+  marke(punkte[0], `<div class="mapbadge start">${HAUS}</div>`, sp.name);
+  orte.forEach(s => marke([s.lat, s.lng], `<div class="mapbadge">${s.position}</div>`, s.name).on("click", () => {
+    const z = document.getElementById("st-" + s.id); if (!z) return;
+    z.scrollIntoView({ block: "center", behavior: ruhig() ? "auto" : "smooth" });
+    bewege(z, [{ background: "color-mix(in srgb,var(--flag) 24%,var(--card))" }, { background: "transparent" }], { duration: 1600 });
+  }));
+  rkarte = { el, map: m, stand };
+}
 async function stationsKarte() {
   const el = $("#emap"); if (!el) { if (ekarte) karteAbbauen(ekarte.map); ekarte = null; return; }
   try { await loadLeaflet(); } catch (e) { el.innerHTML = `<p class="msg err">${esc(e.message)}</p>`; return; }
@@ -2725,7 +2823,7 @@ function viewAdmin() {
         <p class="small muted">Die Teamleitungen sind auf ihrem eigenen Handy gleich drin, einen Code braucht niemand. Gestartet wird oben mit „Spiel starten“, die App fragt vorher noch einmal nach.${mitGruppen(st) ? " Danach schickst du jedes Team in der Teamliste mit „Los“ auf den Weg." : ""}</p>
         ${st.testMode ? `<div class="msg err">Der Testmodus ist noch an: Entfernung und Antworten werden nicht geprüft. Ausschalten im Reiter Einstellungen.</div>` : ""}</div>`;
     // Den Reiter gibt es nur vor dem Start (laeuft schaltet oben auf live um); danach steht der Weg zurück im Reiter Daten löschen
-    out += `<div class="panel"><h3>Teams auslosen</h3>
+    out += `<div class="raster liste-rechts"><div class="spalte"><div class="panel"><h3>Teams auslosen</h3>
         <div style="margin-top:8px"><span class="count">${n}</span> <span class="muted">${n === 1 ? "Person angemeldet" : "Personen angemeldet"}</span></div>
         <p class="small muted">${st.status === "registration" ? `Vor dem Auslosen mit der Gästeliste abgleichen: Wer hier steht und nicht dabei ist, im Reiter Teilnehmende löschen.
           Mit dem Auslosen schließt die Anmeldung, Nachzügler trägst du danach dort ein.`
@@ -2745,60 +2843,73 @@ function viewAdmin() {
     if (st.startGroups) {   // eine Datenbank ohne Startgruppen liefert das Feld nicht
       const ab = [...new Set([0, 5, 10, 15, 20, 30, st.startGapMin])].sort((a, b) => a - b), wahl = (w, jetzt, text) => `<option value="${w}"${w === jetzt ? " selected" : ""}>${text}</option>`;
       out += `<div class="panel" id="startgruppen"><h3>Startgruppen</h3>
-        <p class="small muted">${mitGruppen(st) ? "Jedes Team startet mit deinem „Los“, ab da zählt seine Zeit. Gewertet wird die Gesamtzeit je Team. Ein Team verschiebst du, indem du es unten antippst."
+        <p class="small muted">${mitGruppen(st) ? "Jedes Team startet mit deinem „Los“, ab da zählt seine Zeit. Gewertet wird die Gesamtzeit je Team. Ein Team verschiebst du, indem du es in der Teamliste antippst."
           : "Mit einer Gruppe starten alle Teams zugleich. Ab zwei Gruppen schickst du jedes Team einzeln los."}</p>
         <div class="row2" style="margin-top:12px"><div style="flex:1"><label for="sgzahl">Anzahl</label>
           <select id="sgzahl" data-chg="a-gruppen" data-ort="gruppen">${[1, 2, 3, 4, 5, 6].map(n => wahl(n, st.startGroups, n === 1 ? "1 Gruppe" : n + " Gruppen")).join("")}</select></div>
         <div style="flex:1"><label for="sgabstand">Abstand</label>
           <select id="sgabstand" data-chg="a-abstand" data-ort="gruppen" ${mitGruppen(st) ? "" : "disabled"}>${ab.map(n => wahl(n, st.startGapMin, n + " Minuten")).join("")}</select></div></div>${msgBox("gruppen")}</div>`;
     }
-    out += `<div class="panel teamliste">${teamlisteHTML(st)}</div>`;
+    out += `</div><div class="panel teamliste">${teamlisteHTML(st)}</div></div>`;
   }
   if (A.tab === "people") {
     // Testdaten nur vor dem Auslosen oder im Testmodus: am Eventtag steht hier sonst ein Fehlgriff neben "Alle eintragen"
     const testKnopf = st.status === "registration" || st.testMode;
+    const leute = st.participants || [], leitungen = new Set((st.teams || []).map(t => t.leaderId).filter(Boolean));
+    // Löschen steht nicht neben jedem Namen, sondern erscheint nach dem Antippen: 96 Kreuze luden zum Fehlgriff ein
+    const person = p => `<li class="${A.person === p.id ? "offen" : ""}" data-such="${esc((p.name + " " + (p.teamName || "")).toLowerCase())}" ${treffer(p) ? "" : "hidden"}>
+        <button class="pers" id="ps-${esc(p.id)}" data-act="a-person" data-id="${esc(p.id)}" aria-expanded="${A.person === p.id}">${esc(p.name)}${leitungen.has(p.id) ? " <small>Leitung</small>" : ""}</button>
+        ${A.person === p.id ? `<button class="btn sm warnrand" data-act="a-danger" data-key="person" data-id="${esc(p.id)}" data-name="${esc(p.name)}" aria-label="${esc(p.name)} löschen">Löschen</button>` : ""}</li>`;
+    const gruppen = (st.teams || []).map((t, i) => ({ t, i, wer: leute.filter(p => p.teamId === t.id) })).filter(g => g.wer.length), ohne = leute.filter(p => !(st.teams || []).some(t => t.id === p.teamId));
+    const namen = gruppen.length ? `<div class="leute-raster">${gruppen.map(g => `<section class="tgr" style="--tc:${teamColor(g.i)}"><h4><i>${teamEmoji(g.t.name)}</i>${esc(g.t.name)}<span>${g.wer.length}</span></h4><ul class="names personen">${g.wer.map(person).join("")}</ul></section>`).join("")}
+        ${ohne.length ? `<section class="tgr" style="--tc:var(--feld)"><h4>Ohne Team<span>${ohne.length}</span></h4><ul class="names personen">${ohne.map(person).join("")}</ul></section>` : ""}</div>`
+      : leute.length ? `<ul class="names personen flach">${leute.map(person).join("")}</ul>` : `<p class="muted" style="margin-top:16px">Noch niemand angemeldet.</p>`;
+    const liste = `<div class="panel"><div class="kopfzahl"><span class="count">${leute.length}</span> <span class="muted">angemeldet</span></div>
+      ${leute.length ? `<div style="margin-top:12px"><input id="asuche" type="search" enterkeyhint="search" placeholder="Name oder Team suchen" autocomplete="off" data-enter="none" aria-label="Name oder Team suchen" value="${esc(A.suche || "")}"></div>
+      <p class="small muted" style="margin-top:8px">Zum Löschen die Person antippen.</p>` : ""}
+      ${namen}<p class="muted niemand">Niemand gefunden.</p></div>`;
+    const eintragen = `<div class="panel"><h3>${st.status === "registration" ? "Person eintragen" : "Nachzügler eintragen"}</h3>
+      ${st.status === "registration" ? "" : `<p class="small muted">Jede neue Person kommt ins gerade kleinste Team.</p>`}
+      <div class="schaltzeile" style="margin-top:12px"><div><input id="aadd" placeholder="Vor- und Nachname" autocapitalize="words" autocomplete="off" enterkeyhint="done" aria-label="Name der Person"></div><button class="btn" data-act="a-add" data-wait="Wird eingetragen …">Hinzufügen</button></div></div>`;
     const viele = `<div class="panel"><h3>Mehrere auf einmal</h3>
-      <p class="small muted">Ein Name pro Zeile, etwa aus einer Liste kopiert. Namen, die es schon gibt, werden übersprungen.
-        Sind schon Teams ausgelost, kommt jede neue Person ins gerade kleinste Team.</p>
-      <textarea id="aviele" rows="5" placeholder="Anna Beispiel&#10;Ben Muster"></textarea>
-      <div class="row2" style="margin-top:8px"><button class="btn alt" data-act="a-viele">Alle eintragen</button>
-        ${testKnopf ? `<button class="btn alt" data-act="a-testdaten">Testdaten einfügen</button>` : ""}</div>
-      ${testKnopf ? `<p class="small muted">„Testdaten einfügen“ trägt 90 erfundene Namen mit dem Zusatz „(Test)“ ein. Die Suche findet sie mit „Test“,
-        „Testdaten entfernen“ löscht genau diese wieder und lässt echte Anmeldungen stehen.</p>` : ""}</div>`;
-    const liste = `<div class="panel"><div class="bar"><div><span class="count">${(st.participants || []).length}</span> <span class="muted">angemeldet</span></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">${DANGER.testdaten.when(st) ? `<button class="btn sm alt" data-act="a-danger" data-key="testdaten">Testdaten entfernen</button>` : ""}
-      ${(st.participants || []).length ? `<button class="btn sm alt" data-act="a-danger" data-key="people">Alle löschen</button>` : ""}</div></div>
-      <div style="display:flex;gap:8px;margin-top:12px"><input id="aadd" placeholder="Nachzügler eintragen" autocapitalize="words" autocomplete="off" enterkeyhint="done" aria-label="Name des Nachzüglers"><button class="btn sm" data-act="a-add" data-wait="Wird eingetragen …">Hinzufügen</button></div>
-      <div style="margin-top:8px"><input id="asuche" type="search" enterkeyhint="search" placeholder="Name oder Team suchen" autocomplete="off" data-enter="none" aria-label="Name oder Team suchen" value="${esc(A.suche || "")}"></div>
-      <ul class="names">${(st.participants || []).map(p => `<li data-such="${esc((p.name + " " + (p.teamName || "")).toLowerCase())}" ${treffer(p) ? "" : "hidden"}>${esc(p.name)}${p.teamName ? ` <span class="small muted">${esc(p.teamName)}</span>` : ""}
-        <button class="btn sm alt del" data-act="a-danger" data-key="person" data-id="${p.id}" data-name="${esc(p.name)}" title="Diese Person löschen" aria-label="${esc(p.name)} löschen">×</button></li>`).join("")}</ul></div>`;
-    // Nach dem Auslosen trägt man hier vor allem Nachzügler ein: dann steht dieses Feld zuerst
-    out += st.status === "registration" ? viele + liste : liste + viele;
+      <p class="small muted">Ein Name pro Zeile, etwa aus einer Liste kopiert. Namen, die es schon gibt, werden übersprungen.</p>
+      <textarea id="aviele" rows="5" style="margin-top:12px" aria-label="Namen, einer pro Zeile" placeholder="Anna Beispiel&#10;Ben Muster"></textarea>
+      <button class="btn alt" data-act="a-viele">Alle eintragen</button></div>`;
+    const testNamen = DANGER.testdaten.when(st);
+    const aufraeumen = testKnopf || testNamen || leute.length ? `<div class="panel"><h3>${testKnopf || testNamen ? "Testdaten und Aufräumen" : "Aufräumen"}</h3>
+      ${testKnopf ? `<p class="small muted">Testdaten sind 90 erfundene Namen mit dem Zusatz „(Test)“. Beim Entfernen bleiben echte Anmeldungen stehen.</p>` : ""}
+      ${testKnopf ? `<button class="btn alt" data-act="a-testdaten">Testdaten einfügen</button>` : ""}
+      ${testNamen ? `<button class="btn alt" data-act="a-danger" data-key="testdaten">Testdaten entfernen</button>` : ""}
+      ${leute.length ? `<button class="btn warnrand" data-act="a-danger" data-key="people">Alle löschen</button>` : ""}</div>` : "";
+    out += `<div class="raster liste-links">${liste}<div class="spalte">${eintragen}${viele}${aufraeumen}</div></div>`;
   }
   if (A.tab === "stations") {
     const unfertig = (st.stations || []).filter(s => offen(s.locationHint) || offen(s.riddle) || offen(s.answer) || s.lat == null);
     if (unfertig.length) out += `<div class="msg err">Noch nicht fertig: Station ${unfertig.map(s => s.position).join(", ")}. Dort fehlt Ortshinweis, Rätsel, Lösung oder Standort.</div>`;
-    if (st.testStation) out += `<div class="panel" id="teststation"><h3>Teststation</h3>
+    // Beim Bearbeiten braucht das Formular die ganze Breite: dann ohne Übersichtskarte
+    const offenForm = A.edit || A.startEdit, test = !st.testStation ? "" : `<div class="panel" id="teststation"><h3>Teststation</h3>
       <p class="small ${st.route === "test" ? "" : "muted"}">${st.route === "test"
         ? "Testmodus an: alle Teams spielen nur die Teststation."
         : `Testmodus aus: es gilt die echte Route (${(st.stations || []).length} Stationen). Mit dem Testmodus spielen alle Teams nur die Teststation.`}</p>
       ${startZeile("test", st)}${stationZeile(st.testStation, st)}</div>`;
-    out += `<div class="panel"><p class="small muted">Lauf die Route einmal ab und drück an jeder Station „Meinen Standort übernehmen“. Ein Paar wie 50.08750, 14.42806 kannst du auch ins Feld Breite einfügen.</p>
+    const route = `<div class="panel" id="route"><div class="bar"><h3>Route</h3><button class="btn sm alt" style="margin:0" data-act="a-mappe">Notfallmappe</button></div>
+      <p class="small muted">Lauf die Route einmal ab und drück an jeder Station „Bearbeiten“ und „Meinen Standort übernehmen“.</p>
       ${st.route === "test" ? `<p class="small muted">Im Testmodus wird diese Route nicht gespielt.</p>` : ""}
       ${startZeile("echt", st)}${(st.stations || []).map(s => stationZeile(s, st)).join("")}
       ${KOFFER ? `<p class="small" style="border-top:1px solid var(--line);padding-top:12px">Koffer-Code: <b style="white-space:nowrap">${esc(st.caseCode || "")}</b>, gilt für alle ${st.prizeCount ?? 3} Koffer.
-        Die Reihenfolge der Koffer ergibt sich aus dem Platz in der App.</p>` : ""}
-      <button class="btn sm alt" data-act="a-mappe">Notfallmappe</button></div>`;
+        Die Reihenfolge der Koffer ergibt sich aus dem Platz in der App.</p>` : ""}</div>`;
+    // Gespielt wird im Testmodus die Teststation: dann steht sie oben
+    out += `<div class="raster ${offenForm ? "" : "karte-rechts"}"><div class="spalte">${st.route === "test" ? test + route : route + test}</div>
+      ${offenForm ? "" : `<div class="panel routenkarte"><div id="rkarte"></div><p class="small muted">Eine Nummer antippen springt zur Station.</p></div>`}</div>`;
   }
   if (A.tab === "settings") {
-    out += `<div class="panel"><h3>Spieldauer und ${KOFFER ? "Koffer-Hinweis" : "Hinweis am Ende"}</h3>
-      <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:8px">
-        <div><label for="a-dauer">Spieldauer, Minuten</label><input id="a-dauer" inputmode="numeric" value="${st.durationMin ?? 180}"></div>
-        <div class="small muted" style="align-self:end;padding-bottom:12px">${mitGruppen(st) ? "Jedes Team zählt ab seinem „Los“ herunter" : "Ab „Spiel starten“ zählen alle Handys herunter"}${st.endsAt ? `, ${mitGruppen(st) ? "das letzte" : "aktuell"} bis ${uhrzeit(st.endsAt)}` : ""}. Das Spiel endet trotzdem erst mit „Spiel beenden“.</div></div>
-      <div style="margin-top:8px"><label for="a-koffer">${KOFFER ? "Hinweis auf dem Koffer-Bildschirm" : "Hinweis nach der letzten Station, etwa wo ihr euch trefft"}</label><textarea id="a-koffer">${esc(KOFFER ? st.caseHint || "" : schlussHinweis(st))}</textarea></div>
+    out += `<div class="raster gleich"><div class="panel"><h3>Spieldauer und ${KOFFER ? "Koffer-Hinweis" : "Hinweis am Ende"}</h3>
+      <div style="margin-top:12px"><label for="a-dauer">Spieldauer, Minuten</label><input id="a-dauer" style="max-width:160px" inputmode="numeric" value="${st.durationMin ?? 180}">
+        <div class="small muted" style="margin-top:8px">${mitGruppen(st) ? "Jedes Team zählt ab seinem „Los“ herunter" : "Ab „Spiel starten“ zählen alle Handys herunter"}${st.endsAt ? `, ${mitGruppen(st) ? "das letzte" : "aktuell"} bis ${uhrzeit(st.endsAt)}` : ""}. Das Spiel endet trotzdem erst mit „Spiel beenden“.</div></div>
+      <div style="margin-top:16px"><label for="a-koffer">${KOFFER ? "Hinweis auf dem Koffer-Bildschirm" : "Hinweis nach der letzten Station, etwa wo ihr euch trefft"}</label><textarea id="a-koffer">${esc(KOFFER ? st.caseHint || "" : schlussHinweis(st))}</textarea></div>
       ${!KOFFER && st.caseHint && !schlussHinweis(st) ? `<p class="small muted" style="margin-top:6px">Gespeichert ist noch ein Text über die Koffer. Die Teams sehen ihn nicht. Er bleibt, bis hier ein neuer Text gespeichert wird.</p>` : ""}
       <button class="btn sm" data-act="a-settings" data-wait="Wird gespeichert …">Speichern</button>${msgBox("settings")}</div>`;
-    out += `<div class="panel"><h3>Hintergrund</h3>
+    out += `<div class="spalte"><div class="panel"><h3>Hintergrund</h3>
       <p class="small muted">Gilt für alle Handys und dieses Tablet, hell und dunkel.</p>
       <div class="wahl">${Object.entries(HINTERGRUENDE).map(([k, v]) => `<button class="btn sm ${st.background === k ? "" : "alt"}" data-act="a-bg" data-bg="${k}" aria-pressed="${st.background === k}">${v}</button>`).join("")}</div>${msgBox("bg")}</div>`;
     out += `<div class="panel ${st.testMode ? "danger" : ""}"><h3>Testmodus</h3>
@@ -2807,22 +2918,23 @@ function viewAdmin() {
       ${st.testStation ? `<p class="small ${st.status === "running" && !st.testMode ? "" : "muted"}">Alle Teams spielen dann nur die Teststation: im laufenden Spiel
       sehen sie ihre echte Station nicht mehr${KOFFER ? ", und nach einem Platz im Testlauf führt nur „Fortschritt zurücksetzen“ zurück (löscht den ganzen Fortschritt)" : ""}.
       Hat ein Team Probleme mit GPS, lieber „Freischalten“ im Reiter Karte und Teams.</p>` : ""}
-      <button class="btn ${st.testMode ? "warn" : "alt"}" data-act="a-test" data-on="${st.testMode ? "0" : "1"}" data-ort="test">${st.testMode ? "Testmodus ausschalten" : "Testmodus einschalten"}</button>${msgBox("test")}</div>`;
+      <button class="btn ${st.testMode ? "warn" : "alt"}" data-act="a-test" data-on="${st.testMode ? "0" : "1"}" data-ort="test">${st.testMode ? "Testmodus ausschalten" : "Testmodus einschalten"}</button>${msgBox("test")}</div></div></div>`;
   }
   if (A.tab === "fotos") {
     const fotos = A.fotos || [];
-    out += `<div class="panel"><div class="bar"><h3>Gruppenselfie an jeder Station</h3><span class="chip ${st.selfieOn ? "live" : ""}">${st.selfieOn ? "an" : "aus"}</span></div>
+    out += `<div class="raster gleich"><div class="panel"><div class="bar"><h3>Gruppenselfie an jeder Station</h3><span class="chip ${st.selfieOn ? "live" : ""}">${st.selfieOn ? "an" : "aus"}</span></div>
       <p class="small muted" style="margin-top:6px">Eingeschaltet macht jedes Team nach der richtigen Antwort ein Gruppenfoto, erst danach ${KOFFER ? "erscheint die Ziffer" : "geht es weiter"}.
         Die Fotos sehen das eigene Team, die Spielleitung und beim Abendessen alle im Rückblick. Stationen, die beim Einschalten schon gelöst sind, brauchen kein Foto mehr.</p>
-      <div style="margin-top:12px"><label for="afdatum">Alle Fotos löschen am</label><input id="afdatum" type="date" value="${esc(st.photosDeleteOn || "")}" data-enter="none"></div>
-      <p class="small muted">An diesem Tag verschwinden die Fotos von selbst, auch aus den Alben der Teams. Ohne Datum bleiben sie liegen, bis du sie löschst.</p>
+      <button class="btn ${st.selfieOn ? "alt" : ""}" data-act="a-selfie" data-on="${st.selfieOn ? "0" : "1"}" data-ort="fotos">${st.selfieOn ? "Ausschalten" : "Einschalten"}</button>
+      <div class="schaltzeile"><div><label for="afdatum">Alle Fotos löschen am</label><input id="afdatum" type="date" value="${esc(st.photosDeleteOn || "")}" data-enter="none"></div>
+        <button class="btn alt" data-act="a-selfie" data-on="${st.selfieOn ? "1" : "0"}" data-ort="fotos">Datum speichern</button></div>
+      <p class="small muted" style="margin-top:8px">An diesem Tag verschwinden die Fotos von selbst, auch aus den Alben der Teams. Ohne Datum bleiben sie liegen, bis du sie löschst.</p>
       ${st.selfieOn && st.photosDeleteOn && st.photosDeleteOn <= new Date().toLocaleDateString("sv") ? `<div class="msg err">Dieses Datum ist heute oder schon vorbei, die Fotos werden gelöscht. Ein Datum nach dem Abendessen wählen, sonst fehlen sie im Rückblick.</div>` : ""}
-      <div class="row2"><button class="btn ${st.selfieOn ? "alt" : ""}" data-act="a-selfie" data-on="${st.selfieOn ? "0" : "1"}" data-ort="fotos">${st.selfieOn ? "Ausschalten" : "Einschalten"}</button>
-        <button class="btn alt" data-act="a-selfie" data-on="${st.selfieOn ? "1" : "0"}" data-ort="fotos">Datum speichern</button></div>${msgBox("fotos")}</div>`;
-    out += `<div class="panel"><div class="bar"><h3>${st.photoCount || 0} ${st.photoCount === 1 ? "Foto" : "Fotos"}</h3>
-      <span><button class="btn sm alt" data-act="a-fotos-zip" data-wait="Paket wird gebaut …" data-ort="zip" ${fotos.length ? "" : "disabled"}>Alle herunterladen</button>
-      <button class="btn sm warn" style="margin-left:12px" data-act="a-danger" data-key="fotos" ${st.photoCount ? "" : "disabled"}>Fotos löschen</button></span></div>${msgBox("zip")}
-      ${fotos.length ? "" : `<p class="small muted">${st.photoCount ? "Fotos werden geladen …" : "Noch kein Foto da."}</p>`}</div>`;
+      ${msgBox("fotos")}</div>`;
+    out += `<div class="panel"><div class="kopfzahl"><span class="count">${st.photoCount || 0}</span> <span class="muted">${st.photoCount === 1 ? "Foto" : "Fotos"}</span></div>
+      <button class="btn alt" data-act="a-fotos-zip" data-wait="Paket wird gebaut …" data-ort="zip" ${fotos.length ? "" : "disabled"}>Alle herunterladen</button>
+      ${st.photoCount ? `<button class="btn warnrand" data-act="a-danger" data-key="fotos">Fotos löschen</button>` : ""}${msgBox("zip")}
+      ${fotos.length ? "" : `<p class="small muted">${st.photoCount ? "Fotos werden geladen …" : "Noch kein Foto da."}</p>`}</div></div>`;
     for (const t of (st.teams || [])) {
       const eigene = fotos.filter(f => f.teamId === t.id);
       if (!eigene.length) continue;
@@ -2845,21 +2957,21 @@ function viewAdmin() {
       ["Gruppenfotos", st.photoCount || 0]
     ];
     out += `<div class="panel"><h3>Was gerade gespeichert ist</h3>
-      <table>${zahlen.map(([k, v]) => `<tr><td>${k}</td><td style="text-align:right"><b>${v}</b></td></tr>`).join("")}</table>
-      <p class="small muted" style="margin-top:10px">Gelöschtes lässt sich nicht zurückholen, es gibt keine Sicherung. Jede Aktion hier fragt zweimal nach.</p></div>`;
-    const offen = Object.keys(DANGER).filter(k => DANGER[k].when(st));
+      <dl class="bestand">${zahlen.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl></div>`;
+    const offen = Object.keys(DANGER).filter(k => DANGER[k].when(st)), wert = x => esc(typeof x === "function" ? x(st) : x);
     out += offen.length
-      ? offen.map(k => `<div class="panel danger"><h3>${esc(typeof DANGER[k].title === "function" ? DANGER[k].title(st) : DANGER[k].title)}</h3>
-          <p class="small">${esc(typeof DANGER[k].lead === "function" ? DANGER[k].lead(st) : DANGER[k].lead)}</p>
-          <p class="small muted">${esc(typeof DANGER[k].keeps === "function" ? DANGER[k].keeps(st) : DANGER[k].keeps)}</p>
-          <button class="btn ${k === "people" ? "warn" : "warnrand"}" data-act="a-danger" data-key="${k}">${esc(DANGER[k].btn)}</button></div>`).join("")
+      ? `<p style="margin-top:16px">Gelöschtes lässt sich nicht zurückholen, es gibt keine Sicherung. Jede Aktion hier fragt zweimal nach.</p>
+        <div class="panel danger">${offen.map(k => `<div class="loeschzeile"><div><h3>${wert(DANGER[k].title)}</h3>
+          <p class="small">${wert(DANGER[k].lead)}</p>
+          <p class="small muted">${wert(DANGER[k].keeps)}</p></div>
+          <button class="btn ${k === "people" ? "warn" : "warnrand"}" data-act="a-danger" data-key="${k}">${esc(DANGER[k].btn)}</button></div>`).join("")}</div>`
       : `<div class="panel"><p class="muted">Erst nach dem Auslosen gibt es hier etwas zu löschen.</p></div>`;
     // Im Spiel gibt es den Reiter Auslosen nicht: dann sagen, wie es wieder geht (Review 15.10.2026, Befund 10)
     out += `<p class="small muted" style="margin-top:12px">${laeuft
-      ? "Einzelne Personen löschst du im Reiter Teilnehmende über das ×, das fragt ebenfalls nach. Neu auslosen geht erst wieder nach „Fortschritt zurücksetzen“."
-      : "Einzelne Personen löschst du im Reiter Teilnehmende über das ×, neu auslosen im Reiter Auslosen. Beides fragt ebenfalls nach."}</p>`;
+      ? "Einzelne Personen löschst du im Reiter Teilnehmende: Name antippen, dann „Löschen“. Das fragt ebenfalls nach. Neu auslosen geht erst wieder nach „Fortschritt zurücksetzen“."
+      : "Einzelne Personen löschst du im Reiter Teilnehmende: Name antippen, dann „Löschen“. Neu auslosen geht im Reiter Auslosen. Beides fragt ebenfalls nach."}</p>`;
   }
-  if (A.tab !== "live" && A.tab !== "zeit") out = out.slice(0, inhaltAb) + `<div class="inhalt900">${out.slice(inhaltAb)}</div>`;   // Kopf und Reiter bleiben voll breit, der Inhalt nicht
+  if (A.tab !== "live" && A.tab !== "zeit") out = out.slice(0, inhaltAb) + `<div class="areiter">${out.slice(inhaltAb)}</div>`;   // Kopf und Reiter bleiben voll breit, der Inhalt nicht
   if (A.confirm) {
     const D = DANGER[A.confirm.key];
     const txt = (v) => {
@@ -3621,13 +3733,15 @@ const ACT = {
     S.admin.confirm = { key: "leader", id: d.id, value: d.value, name: p.name, team: team.name, alt: team.leaderName, code: team.code };
     S.msg = null;
   },
+  "a-person"(d) { S.admin.person = S.admin.person === d.id ? null : d.id; },
   "a-edit"(d) {
+    zumFormular();
     S.admin.edit = d.id; S.admin.startEdit = null; S.admin.formNr = (S.admin.formNr || 0) + 1;
     const s = alleStationen(S.admin.state).find(x => x.id === d.id);
     S.admin.karte = { aus: !s || s.revealStartM == null, team: null };
   },
   "a-cancel"() { S.admin.edit = null; S.admin.karte = null; },
-  "a-startpkt-edit"(d) { S.admin.startEdit = d.route; S.admin.edit = null; S.admin.karte = null; S.msg = null; S.admin.formNr = (S.admin.formNr || 0) + 1; },
+  "a-startpkt-edit"(d) { zumFormular(); S.admin.startEdit = d.route; S.admin.edit = null; S.admin.karte = null; S.msg = null; S.admin.formNr = (S.admin.formNr || 0) + 1; },
   "a-startpkt-cancel"() { S.admin.startEdit = null; S.msg = null; },
   "a-startpkt-hier"() {
     const i = $("#sp-here"); if (i) i.textContent = "Suche Standort …";
@@ -4688,6 +4802,7 @@ function render() {
   if (S.view === "admin" && S.admin.tab === "teams") drawPreview();
   querPruefen();
   if (S.view === "admin" && S.admin.tab === "stations" && S.admin.edit) stationsKarte();
+  if ($("#rkarte")) routenKarte();
   // Erst ganz am Ende: Karte und Leiste haben dann ihre Höhe, sonst bleibt die Zeile halb unter dem Rand
   zuSelZeigen();
   bewegungen();

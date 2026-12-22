@@ -135,7 +135,7 @@ with sync_playwright() as pw:
     pruef(int(v[0]) > int(v[1]) > 50, f"Einschalten ohne Werte nimmt den Vorschlag aus der Etappe: {v}")
     pg.evaluate("window.__GESPEICHERT = null"); pg.click("[data-act=a-save]"); pg.wait_for_function("window.__GESPEICHERT")
     g = pg.evaluate("window.__GESPEICHERT"); pruef(g["p_reveal_start"] == int(v[0]) and g["p_reveal_clear"] == int(v[1]), f"Speichern schickt {g['p_reveal_start']} und {g['p_reveal_clear']}")
-    pruef("Name verschlüsselt" in pg.inner_text("#app"), "die Stationsliste nennt die Einstellung")
+    z = pg.inner_text("#st-s3 .felder"); pruef(f"verschlüsselt, löst sich von {v[0]} m bis {v[1]} m auf" in z, f"die Stationsliste nennt die Einstellung ({z[-120:]!r})")
     pruef(not err, f"keine Skriptfehler {err[:2]}")
     b.close()
 srv.shutdown()

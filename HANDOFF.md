@@ -2401,6 +2401,8 @@ nicht getestet.
 **Startgruppen und Zeit je Team (22.12.2026):** auf dem Zweig `startgruppen`, noch nicht eingespielt und nicht live, siehe
 SPIEL.md §28. Zuerst die Migration `20261222120000_startgruppen.sql`, danach `python tools/schema_abzug.py`, dann die App.
 
+**Spielleitung auf dem neuen Stand (22.12.2026):** ebenfalls auf dem Zweig `startgruppen`, nicht live, siehe SPIEL.md §29.
+
 **Oberfläche in Bewegung, Koffer und Ziffern aus (22.12.2026):** live seit 22.12.2026 (`43b5c4a`), siehe
 SPIEL.md §27.
 

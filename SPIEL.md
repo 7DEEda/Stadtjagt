@@ -1442,3 +1442,21 @@ laufenden Spiels. Mit einer Gruppe (Vorgabe) verhält sich alles wie vorher.
   unberührt. `startgruppen.py` (Port 8882) prüft die Oberfläche, Szenarien `gruppen-…` in `mock.js`.
 - **Unabhängige Prüfung am 22.12.2026:** keine Rechte-Lücke, neun Funde (drei mittel, sechs klein), alle behoben. Das
   gleichzeitige Zurücknehmen und Einchecken ist nur am Code geprüft, die Testdatenbank kennt nur eine Verbindung.
+
+---
+
+## 29. Spielleitung auf dem neuen Stand (22.12.2026)
+
+Nur Oberfläche, keine Migration. Prüfung `tools/pruefstand/admin.py`. Ersetzt in §21 die Punkte zu Teilnehmenden und
+„Daten löschen“.
+
+- **Rahmen:** Die Reiter stehen auf einer eigenen Fläche, der gewählte ist hinterlegt. Der Inhalt (`.areiter`, bis 1400 px)
+  nutzt die Breite: ab 1024 px zwei Spalten (`.raster`), darunter eine. Farbige Balken links gibt es nicht mehr, auch nicht
+  in der Teamliste: „Braucht dich“ ist leicht rot oder gelb hinterlegt.
+- **Teilnehmende:** nach Teams geordnet, vor dem Auslosen als alphabetische Liste. Löschen erscheint erst nach dem Antippen
+  einer Person (`a-person`, `S.admin.person`) und fragt weiter nach.
+- **Stationen:** Nummer, Name und feste Felder. Daneben die Übersichtskarte (`routenKarte`); eine Nummer springt zur
+  Station. Die Karte wird beim Neuzeichnen wieder eingehängt statt neu gebaut (`rkarte.stand`). Beim Bearbeiten verschwindet
+  sie, das Formular nutzt die ganze Breite, „Speichern“ bleibt unten in Sicht. Die Teststation steht unter der Route, im
+  Testmodus darüber.
+- **Daten löschen:** oben der Bestand, darunter je Löschung eine Zeile mit dem Knopf rechts.

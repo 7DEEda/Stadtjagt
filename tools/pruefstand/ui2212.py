@@ -74,7 +74,7 @@ with sync_playwright() as pw:
     pg.close()
     pg = neu(b, "admin-stationen")
     pruef(not WORTE.search(pg.inner_text("#app").replace("Metallziffern", "").replace("die Ziffern hängen", "")), "Spielleitung, Stationen: ohne Ziffer und Koffer-Code")
-    pg.locator("[data-act=a-edit]").nth(2).click()
+    pg.click(f"[data-act=a-edit][data-id='{pg.evaluate('S.admin.state.stations[1].id')}']")
     pruef(pg.locator("#e-digit").count() == 0, "kein Ziffernfeld")
     pg.evaluate("() => { window.__gespeichert = null; const o = stationSpeichern; stationSpeichern = d => { window.__gespeichert = d; return o(d); }; }")
     alt = pg.evaluate("S.admin.state.stations[1].digit")
