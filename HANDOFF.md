@@ -2398,9 +2398,11 @@ Wiedersehen in den Website-Daten `sj.intro` löschen oder ein privates Fenster n
 **Rollen und Akku (Nachtrag 39, 29.10.2026):** live, siehe gleichnamigen Abschnitt oben; auf echten Handys noch
 nicht getestet.
 
-**Oberfläche in Bewegung, Koffer und Ziffern aus (22.12.2026):** auf dem Zweig `ui-leichter-lebendiger`, siehe
-SPIEL.md §27. Vor einem Spiel mit Startgruppen fehlt noch der Umbau aus
-`docs/superpowers/specs/2026-12-22-startgruppen-konzept.md`: ohne ihn zählt die Zeit für alle ab „Spiel starten“.
+**Startgruppen und Zeit je Team (22.12.2026):** auf dem Zweig `startgruppen`, noch nicht eingespielt und nicht live, siehe
+SPIEL.md §28. Zuerst die Migration `20261222120000_startgruppen.sql`, danach `python tools/schema_abzug.py`, dann die App.
+
+**Oberfläche in Bewegung, Koffer und Ziffern aus (22.12.2026):** live seit 22.12.2026 (`43b5c4a`), siehe
+SPIEL.md §27.
 
 **NÄCHSTER SCHRITT:** Rückblick-Show v2: `#/rueckblick/probe` am Beamer (Lesbarkeit
 aus der letzten Reihe, Klicker: jedes Kapitel wartet auf Weiter, F5, B, Alt-Tab,

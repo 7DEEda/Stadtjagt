@@ -1381,8 +1381,7 @@ gegen einen Schlüssel, der nur Eingaben für dieses eine Team erlaubt.
 
 Friedrich hat aus acht Vorschlägen sechs gewählt (Kompass, Kopf und Reiter, Rätsel, Ankommen, Ziffer feiern, Auslosung)
 und am selben Tag den Ablauf geändert: vor Ort keine Koffer und keine Ziffern, gewertet wird die Gesamtzeit, die Plätze
-kommen am nächsten Tag. Der neue Ablauf mit Startgruppen ist **noch nicht gebaut**, siehe
-`docs/superpowers/specs/2026-12-22-startgruppen-konzept.md`. Nur Oberfläche, keine Migration.
+kommen am nächsten Tag. Der neue Ablauf mit Startgruppen steht in Abschnitt 28. Nur Oberfläche, keine Migration.
 
 - **Schalter `koffer` in `config.js`** (Vorgabe `false`, im Code `KOFFER`): `true` bringt Ziffernreiter, Schloss,
   Koffer-Code, Platz und Rangliste zurück, bei der Spielleitung auch Ziffernfeld, Koffer-Code und die Texte der
@@ -1412,3 +1411,34 @@ kommen am nächsten Tag. Der neue Ablauf mit Startgruppen ist **noch nicht gebau
 - **Unabhängige Prüfung am 22.12.2026:** zwölf Funde, alle behoben, die prüfbaren in `ui2212.py` Abschnitt 7 und 8. Offen
   als bekannte Grenze: `admin_set_settings` kann den Hinweis am Ende nicht leeren, die App sagt das jetzt beim Speichern.
 - **Prüfstand:** `&koffer=1` und `&auslosung=1` in der Adresse, neues Skript `ui2212.py`.
+
+## 28. Startgruppen und Zeit je Team (22.12.2026)
+
+Konzept: `docs/superpowers/specs/2026-12-22-startgruppen-konzept.md`. Rund neun Teams starten in drei Gruppen versetzt,
+gewertet wird die Gesamtzeit je Team: vom eigenen „Los“ bis zur letzten gelösten Station. Migration
+`20261222120000_startgruppen.sql`. **Reihenfolge beim Ausliefern: erst die Datenbank, dann die App**, nicht während eines
+laufenden Spiels. Mit einer Gruppe (Vorgabe) verhält sich alles wie vorher.
+
+- **Ablauf für die Spielleitung:** im Reiter Auslosen unter „Startgruppen“ Anzahl und Abstand wählen, Teams bei Bedarf
+  antippen und verschieben. „Spiel starten“ öffnet das Spiel, die Handys warten weiter. Dann in der Teamliste je Team
+  „Los“, wenn es losläuft. Verklickt: Team antippen, „Start zurücknehmen“, solange es nirgends eingecheckt hat.
+- **Datenbank:** `game_state.start_groups`, `start_gap_min`; `teams.start_group`, `started_at`. Neu: `admin_set_start_groups`,
+  `admin_set_team_group`, `admin_team_start` (Uhr des Servers, ein zweites „Los“ ändert nichts), `admin_team_start_zurueck`.
+  Intern: `team_startzeit` (eigenes „Los“, bei einer Gruppe der Spielstart), `startplan_basis` (erstes „Los“ der Gruppe 1,
+  bis dahin keine Uhrzeit), `startgruppen_verteilen` (beim Auslosen und beim Ändern der Anzahl).
+- **Vor dem eigenen „Los“** meldet `team_state` den Status `drawn`: das Handy bleibt auf der Startkarte und springt danach
+  von selbst auf den Kompass, auch mit einer älteren App. `check_in`, `report_position`, Freischalten und Werten lehnen ab.
+- **Zeiten am Handy:** `startedAt` und `endsAt` gelten je Team. `startGroup` und `startPlan` (ungefähre Uhrzeit) gibt es nur
+  mit mehreren Gruppen. Die eigene Gesamtzeit sieht ein Team nicht.
+- **Keine Plätze vorab:** mit mehreren Gruppen ist `ranking` in `public_state` leer und `winnerTeamId` null, auch nach dem
+  Ende. `koffer: true` zusammen mit mehreren Gruppen ist nicht vorgesehen: die Handys zeigten Plätze nach Ankunft.
+- **Spielleitung:** wartende Teams stehen nach Gruppen oben in der Liste, der volle Knopf gehört der kleinsten wartenden
+  Gruppe und jeder, deren geplante Zeit da ist. Die Zeitachse zählt ab dem eigenen Start.
+  Laufzeit je Zeile, im Ziel die Gesamtzeit. In den ersten 90 s nach dem „Los“ kein Alarm „kein GPS“. Nach einem „Los“ nimmt
+  die Liste 1,2 s keinen weiteren an, weil sie nachrückt und ein Doppeltipp sonst das nächste Team träfe.
+- **Rückblick:** `startGroup` zählt ab 1. Die Show wertet nach Gesamtzeit und schiebt alle auf den gemeinsamen Start. Ihr
+  Ende rechnet sie je Team, damit ein spätes „Los“ den anderen nichts abschneidet; nie gestartete Teams zählen dafür nicht.
+- **Prüfstand:** `startgruppen_db.mjs` spielt alle Migrationen in eine eigene leere Datenbank (PGlite), die echte bleibt
+  unberührt. `startgruppen.py` (Port 8882) prüft die Oberfläche, Szenarien `gruppen-…` in `mock.js`.
+- **Unabhängige Prüfung am 22.12.2026:** keine Rechte-Lücke, neun Funde (drei mittel, sechs klein), alle behoben. Das
+  gleichzeitige Zurücknehmen und Einchecken ist nur am Code geprüft, die Testdatenbank kennt nur eine Verbindung.

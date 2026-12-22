@@ -471,6 +471,7 @@ th{font:600 var(--fs-s) var(--body);color:var(--muted)}
 .teamliste .row.sel{background:color-mix(in srgb,var(--flag) 8%,var(--card))}
 .teamliste .row-top{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 8px}
 .teamliste .row-top .btn{margin:0;flex:none;min-height:44px}
+.teamliste .row-top .btn.los{min-width:88px;min-height:48px;font-size:var(--fs-m)}
 .teamliste .row-top .btn.leise{background:none;border:0;color:var(--muted);text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:8px 6px}
 .teamliste .row-main{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:60px;padding:4px 8px;border:0;background:none;text-align:left;border-radius:10px;color:var(--ink);font:inherit;cursor:pointer}
 .teamliste .tier{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:21px;line-height:1;flex:none;background:color-mix(in srgb,var(--tc) 16%,var(--card));border:2px solid var(--tc)}
@@ -1026,7 +1027,8 @@ const DANGER = {
   start: {
     when: () => false, wort: false, neutral: true,
     title: "Spiel starten",
-    lead: st => `Alle Handys springen auf Station 1, die Uhr zählt ${st.durationMin ?? 180} Minuten herunter.`
+    lead: st => (mitGruppen(st) ? "Die Handys warten weiter, bis du jedes Team in der Teamliste mit „Los“ auf den Weg schickst. Erst dann zählt seine Zeit."
+      : `Alle Handys springen auf Station 1, die Uhr zählt ${st.durationMin ?? 180} Minuten herunter.`)
       + (st.testMode ? " Achtung: Der Testmodus ist noch an, Entfernung und Antworten werden nicht geprüft." : "")
       // Bugjagd 03.11.2026, Fund 7: ein altes Löschdatum (Probe) löscht jedes Gruppenfoto gleich nach dem Hochladen
       + (st.selfieOn && st.photosDeleteOn && st.photosDeleteOn <= new Date().toLocaleDateString("sv")
@@ -1036,7 +1038,7 @@ const DANGER = {
     async run() {
       const r = await rpc("admin_start", { p_pin: S.admin.pin });
       S.admin.state = r.state; S.admin.tab = "live";   // den Reiter "map" gibt es nicht mehr
-      return r.warning ? { type: "err", text: r.warning } : "Das Spiel läuft.";
+      return r.warning ? { type: "err", text: r.warning } : mitGruppen(r.state) ? "Das Spiel ist offen. Schick jetzt Gruppe 1 mit „Los“ auf den Weg." : "Das Spiel läuft.";
     }
   },
   // Teamleitung im Reiter Teams wechseln: ein Fehlgriff im Auswahlfeld gäbe sonst still einem anderen Handy die Eingabe
@@ -1184,8 +1186,8 @@ const DANGER = {
     when: () => false,   // kommt über den Knopf oben, nicht als Kachel
     wort: false,
     title: "Spiel beenden",
-    lead: () => KOFFER ? "Danach nimmt die App keine Koffer-Codes mehr an. Teams, die noch unterwegs sind, kommen nicht mehr ins Ziel. Die Rangliste erscheint öffentlich."
-      : "Danach nimmt die App nichts mehr an. Teams, die noch unterwegs sind, können ihre Stationen nicht mehr abschließen.",
+    lead: st => { const n = (st.teams || []).filter(t => wartetAufLos(t, st)).length; return (n ? `${n} ${n === 1 ? "Team ist" : "Teams sind"} noch nicht gestartet. ` : "") + (KOFFER ? "Danach nimmt die App keine Koffer-Codes mehr an. Teams, die noch unterwegs sind, kommen nicht mehr ins Ziel. Die Rangliste erscheint öffentlich."
+      : "Danach nimmt die App nichts mehr an. Teams, die noch unterwegs sind, können ihre Stationen nicht mehr abschließen."); },
     keeps: () => `${KOFFER ? "Plätze, " : ""}Fortschritt und Routen bleiben erhalten.`,
     btn: "Spiel beenden",
     async run() {
@@ -1357,7 +1359,7 @@ function viewPublic() {
       ${tierKreis(t.name)}
       <h1>Team ${esc(t.name)}</h1>
       <p>${p.status === "drawn" ? `Sucht die anderen mit ${teamEmoji(t.name)}.` : ""}${t.leaderName ? "" : " Die Leitung ist noch offen."}</p>
-      ${p.status === "drawn" && eigen && !ichLeite ? `<p class="small" style="margin-top:6px">Die Spielleitung sagt euch, wann ihr startet. ${S.mit ? `Lass diese Seite offen: ab dem Start siehst du hier Station und Rätsel. Eingeben macht ${esc(vorname(t.leaderName) || "eure Teamleitung")}.` : `Station und Rätsel siehst du ab dem Start bei ${esc(vorname(t.leaderName) || "eurer Teamleitung")}.`}</p>` : ""}
+      ${p.status === "drawn" && eigen && !ichLeite ? `<p class="small" style="margin-top:6px">${S.mit && startSatz(S.mit) ? `${startSatz(S.mit)} Die Spielleitung gibt euch das Zeichen.` : "Die Spielleitung sagt euch, wann ihr startet."} ${S.mit ? `Lass diese Seite offen: ab dem Start siehst du hier Station und Rätsel. Eingeben macht ${esc(vorname(t.leaderName) || "eure Teamleitung")}.` : `Station und Rätsel siehst du ab dem Start bei ${esc(vorname(t.leaderName) || "eurer Teamleitung")}.`}</p>` : ""}
       ${p.status === "running" && !ichLeite ? `<div class="msg info" style="text-align:left">Das Spiel läuft. ${eigen ? `Station und Rätsel siehst du bei ${esc(vorname(t.leaderName) || "eurer Teamleitung")}.` : `Station und Rätsel sieht ${esc(vorname(t.leaderName) || "die Teamleitung")} auf dem Handy.`}</div>` : ""}
       ${msgBox("karte")}
       ${ichLeite ? `<a class="btn" href="#/team">Du bist Teamleitung: loslegen</a>
@@ -1910,7 +1912,7 @@ function teamAnsicht(st, lesen) {
   // Vor dem Start dieselbe Karte wie bei den Mitgliedern: Tier, Name, Leute
   if (st.status === "drawn") return brand() + testHinweis(st) + out + `<div class="panel teamkarte" style="--c:${teamFarbe(st.team.name) || "var(--line)"}">
     <p class="muted small">${leitungZeile(st, lesen)}<span class="chip uhr knapp" id="stand" hidden></span></p>${tierKreis(st.team.name)}
-    <h1>Team ${esc(st.team.name)}</h1><h2>Ihr seid startklar</h2><p>Wartet auf das Startsignal der Spielleitung.</p>${msgBox()}
+    <h1>Team ${esc(st.team.name)}</h1><h2>Ihr seid startklar</h2><p>${startSatz(st)} Wartet auf das Startsignal der Spielleitung.</p>${msgBox()}
     ${leuteHTML(st.team)}</div>`
     + vorbereitenHTML(true) + helpBtn(`Stadtjagd: Hier ist ${kennung}. Wir haben eine Frage vor dem Start.`)
     + (lesen ? "" : leitungHTML(st) + abmeldenHTML() + nav());
@@ -2464,9 +2466,36 @@ function ekVorschau() {
 
 // Wann braucht ein Team die Spielleitung? Nur im laufenden Spiel und nicht im Ziel.
 const GPS_ALT_MS = 5 * 60000;
+/* ---------- Startgruppen (22.12.2026, SPIEL.md §28) ---------- */
+// Mehr als eine Gruppe: nach „Spiel starten“ bekommt jedes Team sein eigenes „Los“, ab da zählt seine Zeit.
+// Mit einer Gruppe (oder einer Datenbank ohne diese Felder) starten alle zugleich, und nichts hiervon erscheint.
+const mitGruppen = st => (st.startGroups || 1) > 1;
+const wartetAufLos = (t, st) => mitGruppen(st) && st.status === "running" && !t.startedAt;
+const planZeit = (g, st) => st.startPlanBase ? new Date(st.startPlanBase).getTime() + (g - 1) * (st.startGapMin || 0) * 60000 : null;
+// Laufzeit ab dem eigenen Start in ms: bis jetzt, im Ziel bis zur letzten gelösten Station. null: noch nicht gestartet, oder das Spiel endete vorher
+function laufzeitVon(t, st) {
+  if (!mitGruppen(st) || !t.startedAt) return null;
+  const ende = imZiel(t, st) ? t.finishedAt || t.lastSolvedAt : st.status === "running" ? Date.now() : null;
+  return ende == null ? null : Math.max(0, new Date(ende).getTime() - new Date(t.startedAt).getTime());
+}
+const zweiStellen = n => String(n).padStart(2, "0");
+function dauerText(ms, genau) {
+  const s = genau ? Math.round(ms / 1000) : Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+  return genau ? `${h}:${zweiStellen(m)}:${zweiStellen(s % 60)}\u00a0h` : h ? `${h}:${zweiStellen(m)}\u00a0h` : `${m}\u00a0min`;
+}
+// Was ein wartendes Team über seinen Start erfährt. Die Zeit ist ungefähr: es gilt das Zeichen der Spielleitung
+function startSatz(st) {
+  if (!st || !st.startGroup) return "";
+  const plan = st.startPlan && new Date(st.startPlan).getTime();
+  return `Ihr startet in Gruppe ${st.startGroup}${!plan ? "" : plan - Date.now() < 60000 ? " und seid gleich dran" : `, ungefähr um ${uhrzeit(plan)}\u00a0Uhr`}.`;
+}
+// Gleich nach dem „Los“ springt das Handy erst um und sucht GPS: solange kein Alarm
+const LOS_RUHE_MS = 90000;
+
 function problemVon(t, st) {
-  if (st.status !== "running" || imZiel(t, st)) return null;
+  if (st.status !== "running" || imZiel(t, st) || wartetAufLos(t, st)) return null;
   const upd = t.position && t.position.updatedAt, alt = upd ? Date.now() - new Date(upd).getTime() : null;
+  if (alt == null && mitGruppen(st) && Date.now() - new Date(t.startedAt).getTime() < LOS_RUHE_MS) return null;
   if (alt == null) return { stufe: "fehler", kurz: "kein GPS", text: `${t.name} sendet keinen Standort. Ruf die Teamleitung an; ist das Team an der Station, schalte sie frei.` };
   if (alt > GPS_ALT_MS) return { stufe: "fehler", kurz: `GPS ${ago(upd)}`, text: `Letzter Standort ${ago(upd)}. Vielleicht ist das Handy gesperrt.` };
   // F5: ab 10 % abwärts und nicht ladend geht das Handy der Teamleitung gleich aus
@@ -2484,36 +2513,59 @@ const problemListe = st => (st.teams || []).map(t => ({ t, p: problemVon(t, st) 
   .sort((a, b) => (a.p.stufe === b.p.stufe ? 0 : a.p.stufe === "fehler" ? -1 : 1) || a.t.name.localeCompare(b.t.name, "de")).map(x => x.t);
 function teamZeile(t, i, st) {
   const p = problemVon(t, st), sel = S.admin.sel === t.id, gesamt = aktiv(st).length;
-  const wo = t.place ? `im Ziel, Platz\u00a0${t.place}` : imZiel(t, st) ? "alle Stationen geschafft" : t.checkedInAt ? `an Station ${t.currentPosition}` : t.currentPosition ? `zu Station ${t.currentPosition}` : `${t.memberCount} Pers.`;
-  const knopf = st.status !== "running" || t.place || !t.currentPosition ? ""
+  const wartet = wartetAufLos(t, st), lz = laufzeitVon(t, st), gruppen = mitGruppen(st);
+  const wo = wartet ? "wartet auf „Los“" : gruppen && st.status === "finished" && !t.startedAt ? "nicht gestartet" : gruppen && st.status === "drawn" ? `${t.memberCount} Pers.` : t.place ? `im Ziel, Platz\u00a0${t.place}` : imZiel(t, st) ? "alle Stationen geschafft" : t.checkedInAt ? `an Station ${t.currentPosition}` : t.currentPosition ? `zu Station ${t.currentPosition}` : `${t.memberCount} Pers.`;
+  const knopf = wartet ? `<button class="btn sm los ${gruppeIstDran(t.startGroup, st) ? "" : "alt"}" data-act="a-los" data-id="${t.id}" data-ort="t:${t.id}" aria-label="Los für Team ${esc(t.name)}">Los</button>`
+    : st.status !== "running" || t.place || !t.currentPosition ? ""
     : !t.checkedInAt ? `<button class="btn sm ${p ? "" : "leise"}" data-act="a-danger" data-key="unlock" data-id="${t.id}" data-pos="${t.currentPosition}" data-name="${esc(t.name)}">Freischalten</button>`
       : `<button class="btn sm ${p ? "" : "leise"}" data-act="a-danger" data-key="solve" data-id="${t.id}" data-pos="${t.currentPosition}" data-name="${esc(t.name)}">Rätsel werten</button>`;
   const detail = !sel ? "" : `<div class="detail">${p ? `<p class="msg ${p.stufe === "fehler" ? "err" : "warn"}">${esc(p.text)}</p>` : ""}
       <label for="lt-${t.id}">Teamleitung</label>
       <select class="sm" id="lt-${t.id}" data-chg="a-leader" data-id="${t.id}" data-ort="t:${t.id}">${!t.leaderId ? `<option value="" selected>offen</option>` : ""}
         ${(st.participants || []).filter(x => x.teamId === t.id).map(x => `<option value="${esc(x.id)}" ${x.id === t.leaderId ? "selected" : ""}>${esc(x.name)}${x.hatHandy === false ? " (kein eigenes Handy)" : ""}</option>`).join("")}</select>
+      ${gruppen && !t.startedAt && st.status !== "finished" ? `<label for="gt-${t.id}">Startgruppe</label>
+      <select class="sm" id="gt-${t.id}" data-chg="a-teamgruppe" data-id="${t.id}" data-ort="t:${t.id}">${Array.from({ length: st.startGroups }, (_, k) => `<option value="${k + 1}"${t.startGroup === k + 1 ? " selected" : ""}>Gruppe ${k + 1}</option>`).join("")}</select>` : ""}
+      ${gruppen && t.startedAt ? `<p class="small">Gruppe ${t.startGroup}, gestartet um <b class="nw">${uhrzeit(t.startedAt)}</b></p>` : ""}
+      ${gruppen && t.startedAt && st.status === "running" && !t.solved && !t.checkedInAt ? `<button class="btn sm alt" data-act="a-los-zurueck" data-id="${t.id}" data-ort="t:${t.id}">Start zurücknehmen</button>` : ""}
       ${t.leaderAkku && t.leaderAkku.akku != null ? `<p class="small">Akku der Teamleitung: <b class="nw">${t.leaderAkku.akku}\u00a0%</b>${t.leaderAkku.laedt ? ", lädt" : ""}</p>` : ""}
       <p class="small">Code <b class="nw">${esc(t.code)}</b></p>
       </div>`;
   return `<li class="row ${p ? "p-" + p.stufe : ""} ${sel ? "sel" : ""}" data-row="${t.id}">
     <div class="row-top"><button class="row-main" data-act="a-sel" data-id="${t.id}" aria-expanded="${sel}">
       <span class="tier" style="--tc:${teamColor(i)}" aria-hidden="true">${teamEmoji(t.name)}</span>
-      <span class="row-txt"><span><b>${esc(t.name)}</b> <span class="small muted nw">${t.solved}/${gesamt}</span></span>
+      <span class="row-txt"><span><b>${esc(t.name)}</b> <span class="small muted nw">${t.solved}/${gesamt}${lz == null ? "" : ","}</span>${lz == null ? "" : ` <span class="small nw">${imZiel(t, st) ? `<b>${dauerText(lz, true)}</b>` : dauerText(lz)}</span>`}</span>
         <span class="l2"><span class="nw">${wo}</span>${p ? ` <span class="chip ${p.stufe === "fehler" ? "err" : "warn"} nw">${esc(p.kurz)}</span>` : ""}${p && p.akku ? "" : akkuVermerk(t, st)}${kompassVermerk(t, st)}</span></span></button>${knopf}</div>${msgBox("t:" + t.id)}${detail}</li>`;
+}
+// Die Gruppe, die als nächste losgeht: die kleinste, in der noch jemand wartet
+const gruppeDran = st => Math.min(...(st.teams || []).filter(t => wartetAufLos(t, st)).map(t => t.startGroup));
+// Dazu jede Gruppe, deren geplante Zeit da ist: fehlt in Gruppe 1 ein Team, soll das die anderen nicht aufhalten
+const gruppeIstDran = (g, st) => { const plan = planZeit(g, st); return g === gruppeDran(st) || (plan != null && plan <= Date.now()); };
+// Vor dem Start und solange Teams warten: Gruppen mit ihrer Zeit
+function gruppenKopf(g, st) {
+  const plan = st.status === "running" ? planZeit(g, st) : null, min = (g - 1) * (st.startGapMin || 0);
+  const wann = st.status === "running" && gruppeIstDran(g, st) && (plan == null || plan <= Date.now()) ? "jetzt dran" : plan == null ? (g === 1 ? "zuerst" : `${min}\u00a0min nach Gruppe 1`) : `geplant ${uhrzeit(plan)}`;
+  return `<li class="grp"><span>Gruppe ${g}</span><span class="gz">${wann}</span></li>`;
 }
 function teamlisteHTML(st) {
   const alle = (st.teams || []).map((t, i) => ({ t, i, p: problemVon(t, st) }));
   // Probleme zuerst (Fehler vor Warnung, dann Name), danach wie bisher Platz, gelöst absteigend, Name
   const proben = problemListe(st).map(t => alle.find(x => x.t === t));
-  const rest = alle.filter(x => !x.p).sort((a, b) => (a.t.place || 99) - (b.t.place || 99) || b.t.solved - a.t.solved || a.t.name.localeCompare(b.t.name, "de"));
+  // Mit Startgruppen: im Ziel nach Gesamtzeit, wartende Teams stehen darüber nach Gruppen
+  const vorStart = x => mitGruppen(st) && (st.status === "drawn" || wartetAufLos(x.t, st)), ende = x => mitGruppen(st) && imZiel(x.t, st) ? laufzeitVon(x.t, st) ?? Infinity : 0;
+  const rest = alle.filter(x => !x.p && !vorStart(x)).sort((a, b) => (mitGruppen(st) ? 0 : (a.t.place || 99) - (b.t.place || 99)) || b.t.solved - a.t.solved || (ende(a) - ende(b) || 0) || a.t.name.localeCompare(b.t.name, "de"));
   const zeilen = l => l.map(x => teamZeile(x.t, x.i, st)).join("");
+  const wartende = alle.filter(vorStart).sort((a, b) => a.t.name.localeCompare(b.t.name, "de"));
+  const gruppen = [...new Set(wartende.map(x => x.t.startGroup))].sort((a, b) => a - b).map(g => gruppenKopf(g, st) + zeilen(wartende.filter(x => x.t.startGroup === g))).join("");
+  if (wartende.length) return `<div class="list-kopf"><h3>Teams</h3></div><ol class="tliste">
+    ${proben.length ? `<li class="grp err"><span>Braucht dich</span><span class="gz">${proben.length}</span></li>${zeilen(proben)}` : ""}${gruppen}
+    ${rest.length ? `<li class="grp"><span>Schon gestartet</span><span class="gz">${rest.length}</span></li>${zeilen(rest)}` : ""}</ol>`;
   return `<div class="list-kopf"><h3>Teams</h3></div><ol class="tliste">
     ${proben.length ? `<li class="grp err"><span>Braucht dich</span><span class="gz">${proben.length}</span></li>${zeilen(proben)}<li class="grp"><span>Alle anderen</span><span class="gz">${rest.length}</span></li>` : `<li class="grp"><span>Alle Teams</span><span class="gz">${rest.length}</span></li>`}${zeilen(rest)}</ol>`;
 }
 // Zähler im Kopf: springt zum obersten Problem
 function problemKnopfHTML(st) {
-  const pn = problemListe(st).length;
-  return `<button class="btn sm ${pn ? "warn" : "alt"}" data-act="a-probleme">${pn ? `${pn} ${pn === 1 ? "Team braucht" : "Teams brauchen"} dich` : "Alle Teams laufen"}</button>`;
+  const pn = problemListe(st).length, wn = (st.teams || []).filter(t => wartetAufLos(t, st)).length;
+  return `<button class="btn sm ${pn ? "warn" : "alt"}" data-act="a-probleme">${pn ? `${pn} ${pn === 1 ? "Team braucht" : "Teams brauchen"} dich` : wn ? `${wn} ${wn === 1 ? "Team wartet" : "Teams warten"} auf „Los“` : "Alle Teams laufen"}</button>`;
 }
 // Teamliste und Zähler ohne render() nachziehen: render() baut die Karte neu (Review 15.10.2026, Befund 1).
 // Auswahl, aufgeklappte Zeile und Scrollstand bleiben. Solange getippt wird (auch ein offenes Auswahlfeld
@@ -2531,6 +2583,7 @@ function teamlisteNachziehen() {
 function ereignisse(st) {
   const A = S.admin, liste = [];
   (st.teams || []).forEach(t => {
+    if (mitGruppen(st) && t.startedAt) liste.push({ at: new Date(t.startedAt).getTime(), teamId: t.id, text: `gestartet, Gruppe ${t.startGroup}`, art: "" });
     const tr = A.tracks && A.tracks[t.id];
     ((tr && tr.stations) || []).forEach(s => {
       if (s.checkedInAt) liste.push({ at: new Date(s.checkedInAt).getTime(), teamId: t.id, text: `eingecheckt an Station ${s.position}`, art: "" });
@@ -2582,7 +2635,7 @@ function mappeHTML(st) {
   // Haken nur aus der echten Route: im Testmodus zählt solved die Teststation
   const zeile = t => { const n = stationen.length, ok = test ? 0 : Math.min(t.solved || 0, n);
     const mitglieder = (t.members || []).filter(m => m !== t.leaderName).map(vorname).join(", ");
-    return `<tr><td>${esc(t.name)}</td><td>${esc(t.leaderName || "")}</td><td class="k">${esc(t.code || "")}</td><td>${esc(mitglieder)}</td>
+    return `<tr><td>${esc(t.name)}${mitGruppen(st) ? `<br><span class="small nw">Gruppe ${t.startGroup}</span>` : ""}</td><td>${esc(t.leaderName || "")}</td><td class="k">${esc(t.code || "")}</td><td>${esc(mitglieder)}</td>
       <td class="lz">${Array.from({ length: n }, (_, i) => `<span class="box${i < ok ? " an" : ""}">${i < ok ? "✓" : ""}</span>`).join("")}</td>
       <td class="k">${!KOFFER ? "____ bis ____" : t.place ? "Platz " + t.place : "Platz ____"}</td></tr>`; };
   return `<div class="mappe-leiste"><b>Notfallmappe</b><div class="knoepfe">
@@ -2641,7 +2694,7 @@ function viewAdmin() {
   const inhaltAb = out.length;
   if (A.tab === "live") {
     const withPos = (st.teams || []).filter(t => t.position);
-    const ohnePos = st.status === "running" ? (st.teams || []).filter(t => !t.position && !imZiel(t, st)) : [];
+    const ohnePos = st.status === "running" ? (st.teams || []).filter(t => !t.position && !imZiel(t, st) && !wartetAufLos(t, st)) : [];
     out += `<div class="lv"><section class="teamfeld teamliste panel" id="teamfeld">${teamlisteHTML(st)}</section><section class="kartefeld">
         <div id="map" class="${A.full ? "full" : ""}"></div>
         <button class="btn sm kartezu" data-act="a-full" ${A.full ? "" : "hidden"}>Vollbild beenden</button>
@@ -2669,7 +2722,7 @@ function viewAdmin() {
     const n = (st.participants || []).length, d = A.draw;
     // Nach dem Auslosen ist Starten der nächste Schritt, nicht Neu auslosen
     if (st.status === "drawn") out += `<div class="panel"><h3>Bereit zum Start</h3>
-        <p class="small muted">Die Teamleitungen sind auf ihrem eigenen Handy gleich drin, einen Code braucht niemand. Gestartet wird oben mit „Spiel starten“, die App fragt vorher noch einmal nach.</p>
+        <p class="small muted">Die Teamleitungen sind auf ihrem eigenen Handy gleich drin, einen Code braucht niemand. Gestartet wird oben mit „Spiel starten“, die App fragt vorher noch einmal nach.${mitGruppen(st) ? " Danach schickst du jedes Team in der Teamliste mit „Los“ auf den Weg." : ""}</p>
         ${st.testMode ? `<div class="msg err">Der Testmodus ist noch an: Entfernung und Antworten werden nicht geprüft. Ausschalten im Reiter Einstellungen.</div>` : ""}</div>`;
     // Den Reiter gibt es nur vor dem Start (laeuft schaltet oben auf live um); danach steht der Weg zurück im Reiter Daten löschen
     out += `<div class="panel"><h3>Teams auslosen</h3>
@@ -2689,6 +2742,16 @@ function viewAdmin() {
         <p class="small" id="dprev" style="margin-top:10px">&nbsp;</p>
         <button class="btn ${st.status === "drawn" ? "alt" : ""}" data-act="a-draw" data-wait="Wird ausgelost …" ${n < (st.testMode ? 1 : 2) ? "disabled" : ""}>${st.status === "drawn" ? "Neu auslosen" : "Auslosen"}</button>
         ${n < (st.testMode ? 1 : 2) ? `<p class="small muted">Es müssen mindestens ${st.testMode ? "eine Person" : "zwei Personen"} angemeldet sein.</p>` : ""}</div>`;
+    if (st.startGroups) {   // eine Datenbank ohne Startgruppen liefert das Feld nicht
+      const ab = [...new Set([0, 5, 10, 15, 20, 30, st.startGapMin])].sort((a, b) => a - b), wahl = (w, jetzt, text) => `<option value="${w}"${w === jetzt ? " selected" : ""}>${text}</option>`;
+      out += `<div class="panel" id="startgruppen"><h3>Startgruppen</h3>
+        <p class="small muted">${mitGruppen(st) ? "Jedes Team startet mit deinem „Los“, ab da zählt seine Zeit. Gewertet wird die Gesamtzeit je Team. Ein Team verschiebst du, indem du es unten antippst."
+          : "Mit einer Gruppe starten alle Teams zugleich. Ab zwei Gruppen schickst du jedes Team einzeln los."}</p>
+        <div class="row2" style="margin-top:12px"><div style="flex:1"><label for="sgzahl">Anzahl</label>
+          <select id="sgzahl" data-chg="a-gruppen" data-ort="gruppen">${[1, 2, 3, 4, 5, 6].map(n => wahl(n, st.startGroups, n === 1 ? "1 Gruppe" : n + " Gruppen")).join("")}</select></div>
+        <div style="flex:1"><label for="sgabstand">Abstand</label>
+          <select id="sgabstand" data-chg="a-abstand" data-ort="gruppen" ${mitGruppen(st) ? "" : "disabled"}>${ab.map(n => wahl(n, st.startGapMin, n + " Minuten")).join("")}</select></div></div>${msgBox("gruppen")}</div>`;
+    }
     out += `<div class="panel teamliste">${teamlisteHTML(st)}</div>`;
   }
   if (A.tab === "people") {
@@ -2731,7 +2794,7 @@ function viewAdmin() {
     out += `<div class="panel"><h3>Spieldauer und ${KOFFER ? "Koffer-Hinweis" : "Hinweis am Ende"}</h3>
       <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:8px">
         <div><label for="a-dauer">Spieldauer, Minuten</label><input id="a-dauer" inputmode="numeric" value="${st.durationMin ?? 180}"></div>
-        <div class="small muted" style="align-self:end;padding-bottom:12px">Ab „Spiel starten“ zählen alle Handys herunter${st.endsAt ? `, aktuell bis ${uhrzeit(st.endsAt)}` : ""}. Das Spiel endet trotzdem erst mit „Spiel beenden“.</div></div>
+        <div class="small muted" style="align-self:end;padding-bottom:12px">${mitGruppen(st) ? "Jedes Team zählt ab seinem „Los“ herunter" : "Ab „Spiel starten“ zählen alle Handys herunter"}${st.endsAt ? `, ${mitGruppen(st) ? "das letzte" : "aktuell"} bis ${uhrzeit(st.endsAt)}` : ""}. Das Spiel endet trotzdem erst mit „Spiel beenden“.</div></div>
       <div style="margin-top:8px"><label for="a-koffer">${KOFFER ? "Hinweis auf dem Koffer-Bildschirm" : "Hinweis nach der letzten Station, etwa wo ihr euch trefft"}</label><textarea id="a-koffer">${esc(KOFFER ? st.caseHint || "" : schlussHinweis(st))}</textarea></div>
       ${!KOFFER && st.caseHint && !schlussHinweis(st) ? `<p class="small muted" style="margin-top:6px">Gespeichert ist noch ein Text über die Koffer. Die Teams sehen ihn nicht. Er bleibt, bis hier ein neuer Text gespeichert wird.</p>` : ""}
       <button class="btn sm" data-act="a-settings" data-wait="Wird gespeichert …">Speichern</button>${msgBox("settings")}</div>`;
@@ -3056,9 +3119,10 @@ function timelineRows() {
     })).filter(s => s.inAt).sort((a, b) => a.position - b.position);
     const okTimes = sts.filter(s => s.okAt).map(s => s.okAt);
     const solved = okTimes.length;
-    return { t, color: teamColor(i), sts, solved, finish: total > 0 && solved === total ? Math.max(...okTimes) : null };
+    const von = mitGruppen(st) ? t.startedAt ? new Date(t.startedAt).getTime() : null : A.window && A.window.start;   // Startgruppen: ab dem eigenen „Los“
+    return { t, color: teamColor(i), sts, solved, von, finish: total > 0 && solved === total ? Math.max(...okTimes) : null };
   });
-  list.sort((a, b) => a.finish && b.finish ? a.finish - b.finish
+  list.sort((a, b) => a.finish && b.finish ? (a.finish - a.von) - (b.finish - b.von)
     : a.finish ? -1 : b.finish ? 1
       : b.solved - a.solved || a.t.name.localeCompare(b.t.name, "de"));
   return list;
@@ -3080,7 +3144,7 @@ function renderTimeline() {
   const pct = ms => (Math.min(Math.max(ms, start), end) - start) / (end - start) * 100;
   let html = '<div class="tl-cursor" id="tlcursor"></div>';
   timelineRows().forEach(r => {
-    let segs = "", prev = start;
+    let segs = "", prev = r.von;
     r.sts.forEach(s => {
       segs += `<span class="seg" style="left:${pct(prev)}%;width:${pct(s.inAt) - pct(prev)}%"></span>`;
       const stop = s.okAt ?? end;
@@ -3089,13 +3153,13 @@ function renderTimeline() {
       prev = stop;
     });
     const last = r.sts[r.sts.length - 1];
-    if (!r.finish && (!last || last.okAt)) segs += `<span class="seg" style="left:${pct(prev)}%;width:${pct(end) - pct(prev)}%;opacity:.5"></span>`;
+    if (r.von != null && !r.finish && (!last || last.okAt)) segs += `<span class="seg" style="left:${pct(prev)}%;width:${pct(end) - pct(prev)}%;opacity:.5"></span>`;
     if (r.finish && r.t.place) {
       const bei = r.t.finishedAt ? new Date(r.t.finishedAt).getTime() : r.finish, pz = st.prizeCount ?? 3;
       segs += `<span class="win ${pct(bei) > 85 ? "links" : ""}" style="left:${pct(bei)}%" title="Platz ${r.t.place}">${r.t.place <= pz ? platzZeichen(r.t.place, pz) : "Platz " + r.t.place}</span>`;
     }
-    const note = r.finish ? `${fmtDur(r.finish - start)}<small>${r.solved} ${KOFFER ? "Ziffern" : "Stationen"}</small>`
-      : `<small style="font-size:var(--fs-s);color:var(--ink)">${W.status === "finished" ? "nicht fertig" : last && last.inAt && !last.okAt ? "an Station " + last.position : "unterwegs"}</small><small>${r.solved} von ${total} ${KOFFER ? "Ziffern" : "Stationen"}</small>`;
+    const note = r.finish ? `${fmtDur(r.finish - r.von)}<small>${r.solved} ${KOFFER ? "Ziffern" : "Stationen"}</small>`
+      : `<small style="font-size:var(--fs-s);color:var(--ink)">${r.von == null ? W.status === "finished" ? "kein Start" : "wartet" : W.status === "finished" ? "nicht fertig" : last && last.inAt && !last.okAt ? "an Station " + last.position : "unterwegs"}</small><small>${r.solved} von ${total}${KOFFER ? " Ziffern" : ""}</small>`;
     // nur der Name schaltet die Route um, nicht die ganze Zeile: der Finger trifft sonst leicht das Nachbarteam
     html += `<div class="tl-row ${A.hidden[r.t.id] ? "off" : ""}">
       <div class="tl-name" data-act="a-team" data-id="${r.t.id}" role="button" tabindex="0" aria-pressed="${!A.hidden[r.t.id]}"><i style="background:${r.color}"></i>${teamEmoji(r.t.name)} ${esc(r.t.name)}</div>
@@ -3429,6 +3493,7 @@ const ACT = {
     const erst = problemListe(S.admin.state)[0];
     if (erst && S.admin.tab === "zeit") { stopPlay(); S.admin.cursor = null; }   // wie "a-tab": Zeitachse bleibt in ihrem Reiter
     if (erst) { S.admin.tab = "live"; S.admin.sel = erst.id; S.admin.zuSel = true; }
+    else if ((S.admin.state.teams || []).some(t => wartetAufLos(t, S.admin.state))) { if (S.admin.tab === "zeit") { stopPlay(); S.admin.cursor = null; } S.admin.tab = "live"; }
   },
   "a-alle"() { if (map && kartenPunkte.length) map.fitBounds(L.latLngBounds(kartenPunkte).pad(0.2)); return false; },
   "a-team"(d) {
@@ -3458,6 +3523,30 @@ const ACT = {
     A.state = await rpc("admin_draw", Object.assign({ p_pin: A.pin }, args));
     A.tracks = null; A.syncedAt = null; A.hidden = {}; A.tab = "teams";
     S.msg = { type: "ok", text: "Ausgelost. Die Teamleitungen sind auf ihrem eigenen Handy gleich drin." };
+  },
+  // Startgruppen: „Los“ mit der Uhr des Servers. Danach rückt die Liste nach, ein Doppeltipp träfe sonst das nächste Team
+  async "a-los"(d) {
+    const A = S.admin; if (A.losUm && Date.now() - A.losUm < 1200) return false;
+    A.state = await rpc("admin_team_start", { p_pin: A.pin, p_team: d.id });
+    A.losUm = Date.now();
+    const t = (A.state.teams || []).find(x => x.id === d.id) || {};
+    S.msg = { type: "ok", text: `Team ${t.name} ist um ${uhrzeit(t.startedAt)} gestartet. Verklickt? Team antippen, dann „Start zurücknehmen“.` };
+  },
+  async "a-los-zurueck"(d) {
+    S.admin.state = await rpc("admin_team_start_zurueck", { p_pin: S.admin.pin, p_team: d.id });
+    S.msg = { type: "ok", ort: "t:" + d.id, text: "Start zurückgenommen. Das Team wartet wieder." };
+  },
+  async "a-teamgruppe"(d) {
+    S.admin.state = await rpc("admin_set_team_group", { p_pin: S.admin.pin, p_team: d.id, p_group: Number(d.value) });
+    S.msg = { type: "ok", ort: "t:" + d.id, text: `Startet jetzt in Gruppe ${d.value}.` };
+  },
+  async "a-gruppen"(d) {
+    S.admin.state = await rpc("admin_set_start_groups", { p_pin: S.admin.pin, p_groups: Number(d.value), p_gap_min: S.admin.state.startGapMin });
+    S.msg = { type: "ok", ort: "gruppen", text: d.value === "1" ? "Alle Teams starten zugleich." : `${d.value} Startgruppen, die Teams sind neu verteilt.` };
+  },
+  async "a-abstand"(d) {
+    S.admin.state = await rpc("admin_set_start_groups", { p_pin: S.admin.pin, p_groups: S.admin.state.startGroups, p_gap_min: Number(d.value) });
+    S.msg = { type: "ok", ort: "gruppen", text: `Abstand: ${d.value} Minuten.` };
   },
   "a-start"() { S.admin.confirm = { key: "start" }; S.msg = null; },
   // Versehentlich beendet: weiter geht es ohne Verlust, Plätze und Fortschritt bleiben

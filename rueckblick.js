@@ -113,7 +113,7 @@ const beispielDaten = (anzahl = 12) => {
     const roh = pts.filter(p => !lu || p[2] < T0g + lu[0] || p[2] > T0g + lu[1]).map(p => { const l = LL(p[0], p[1]); return [+l[0].toFixed(6), +l[1].toFixed(6), Math.round(p[2])]; });
     const leute8 = alle.slice(ti * 8, ti * 8 + 8).sort((a, b) => a.localeCompare(b, "de"));
     teams.push({ id, name, members: leute8, leaderName: leute8[Math.floor(R() * 8)], solved: sts.filter(s => s.solvedAt).length,
-      finishedAt: fertig ? new Date(fertig).toISOString() : null, place: null, startedAt: new Date(T0g).toISOString(), startGroup: gruppe });
+      finishedAt: fertig ? new Date(fertig).toISOString() : null, place: null, startedAt: new Date(T0g).toISOString(), startGroup: gruppe + 1 });
     tracks.push({ id, name, points: roh, pointCount: roh.length, stations: sts });
     fotos.forEach(x => { if (x.teamName === name) x.teamId = id; });
   });
@@ -237,7 +237,8 @@ function aufbereiten(roh) {
     : { name: "Start", xy: (stationen.find(s => s.xy) || { xy: [0, 0] }).xy };
   const anker = [start.xy, ...stationen.filter(s => s.xy).map(s => s.xy)];
   const ort = pos => (stationen.find(x => x.position === pos) || {}).xy || null;
-  // Startgruppen: heute starten alle mit dem Spiel; liefern die Daten je Team startedAt (oder startGroup), zählt dessen Start
+  // Startgruppen: es zählt der eigene Start (startedAt). Ein Team ohne „Los“ (null) ist nie gestartet, es steht beim
+  // Spielstart. Fehlt das Feld ganz (Daten von vor den Startgruppen), sind alle mit dem Spiel gestartet
   const tStartVon = t => t.startedAt ? ms(t.startedAt) : t0;
   const starts = [...new Set((st.teams || []).map(tStartVon))].sort((a, b) => a - b);
   let rohPunkte = 0;
@@ -284,12 +285,13 @@ function aufbereiten(roh) {
     if (versatz) { pts.forEach(p => p.t -= versatz); sts.forEach(x => { if (x.ein) x.ein -= versatz; if (x.ok) x.ok -= versatz; }); }
     const fertig = fertigUhr != null ? fertigUhr - versatz : null;
     return { id: t.id, name: t.name, emoji: host.emoji(t.name), farbe: host.farbe(i), members: t.members || [], leitung: t.leaderName || null, dbPlace: t.place ?? null, place: null,
-      gruppe: t.startGroup ?? starts.indexOf(tStart), startAt: tStart, versatz, fertig, netto: fertig != null ? fertig - t0 : null,
+      gruppe: t.startGroup != null ? t.startGroup - 1 : starts.indexOf(tStart), gestartet: t.startedAt !== null, startAt: tStart, versatz, fertig, netto: fertig != null ? fertig - t0 : null,
       pts, sts, ohneGps, weg, gpsHinweis, gleich: [], solved: sts.filter(s => s.ok).length, luecken: !ohneGps && pts.some(p => p.g) };
   });
-  // Ende des Zeitraffers in Laufzeit: alle Gruppen haben dieselbe Spieldauer, das Spiel endet mit der Zeit der letzten
-  // Gruppe; in Laufzeit also Spielende minus Versatz der letzten Gruppe
-  const tEnd = Math.max(tEndUhr - Math.max(0, ...teams.map(t => t.versatz)), ...teams.map(t => t.fertig || 0));
+  // Ende des Zeitraffers in Laufzeit: bis das letzte Team fertig ist oder das Spiel für es endet. Je Team gerechnet, damit
+  // ein spätes „Los“ den anderen nichts abschneidet; wer nie gestartet ist, zählt nicht
+  const los = teams.filter(t => t.gestartet);
+  const tEnd = Math.max(...(los.length ? los : teams).map(t => { const e = tEndUhr - t.versatz; return t.fertig != null ? Math.max(t.fertig, Math.min(e, t.fertig + 2 * MIN)) : e; }), t0 + MIN);
   // Plätze nach Gesamtzeit (vom eigenen Start bis zum Koffer-Code); bei gleicher Zeit gilt der Platz aus der Datenbank
   const fertige = teams.filter(t => t.netto != null)
     .sort((a, b) => a.netto - b.netto || (a.dbPlace || 999) - (b.dbPlace || 999) || a.name.localeCompare(b.name, "de"));
@@ -439,7 +441,7 @@ function kapitelFuer(d, opt) {
   if (new Set(d.teams.map(t => t.gruppe)).size > 1) k.push({ id: "gruppen", art: "gruppen", dur: 10000, name: "Die Gruppen", kam: voll,
     ...(halt ? { halte: [{ t: GR_AUS, springe: true }] } : {}) });   // Halt vor dem Drehen: das Mischen beginnt auf Weiter (Friedrich 17.10.)
   // 4. ein Zeitraffer über das ganze Spiel; die Kamera folgt allen Köpfen und dem Start
-  const fertig = d.teams.map(t => t.fertig), alleDa = fertig.length && fertig.every(Boolean);
+  const fertig = d.teams.filter(t => t.gestartet).map(t => t.fertig), alleDa = fertig.length && fertig.every(Boolean);
   const bis = alleDa ? Math.min(d.tEnd, Math.max(...fertig) + 2 * MIN) : d.tEnd;
   const zr = { id: "zeitraffer", art: "karte", dur: ZR_MS, von: d.t0, bis: Math.max(d.t0 + MIN, bis), name: "Zeitraffer" };
   zr.bahn = kameraBahn(zr, d); zr.kam = zr.bahn[0]; zr.kamEnde = zr.bahn[zr.bahn.length - 1];
@@ -920,6 +922,7 @@ function faktenHTML(k) {
 }
 // Die Gruppen (Friedrich 17.10.): Startzeit, Zahl der Leute und die Teams der Gruppe mit Tier und Namen, als
 // Zusammenfassung, wer in welcher Gruppe war. Der Zeitraffer danach bleibt anonym.
+const gruppenStart = g => { const ts = D.teams.filter(t => t.gruppe === g), los = ts.filter(t => t.gestartet); return Math.min(...(los.length ? los : ts).map(t => t.startAt)); };
 function gruppenHTML() {
   const gr = [...new Set(D.teams.map(t => t.gruppe))].sort((a, b) => a - b);
   const groesste = Math.max(...gr.map(g => D.teams.filter(t => t.gruppe === g).length));
@@ -928,7 +931,7 @@ function gruppenHTML() {
   const hoch = 140 + 290 + groesste * zh, oben = Math.max(24, (1080 - untenFrei() - hoch) / 2);
   return `<div class="schleier dicht"></div><div class="ff-kopf" style="top:${oben}px">Die Gruppen</div>
     <div class="gr-netz" style="top:${oben + 140}px;--zh:${zh}px">${gr.map(g => { const ts = D.teams.filter(t => t.gruppe === g);
-      return `<div class="gr-spalte"><h3>Gruppe ${g + 1}</h3><div class="zeit">Start ${uhr(ts[0].startAt)} Uhr</div>
+      return `<div class="gr-spalte"><h3>Gruppe ${g + 1}</h3><div class="zeit">Start ${uhr(gruppenStart(g))} Uhr</div>
         <div class="leute">${ts.reduce((n, t) => n + t.members.length, 0)} Leute</div>
         <div class="gr-koepfe">${ts.map(t => `<div class="gr-team" data-id="${t.id}"><i style="background:${t.farbe}">${t.emoji}</i><span class="gr-name">${esc(t.name)}</span></div>`).join("")}</div></div>`; }).join("")}</div>${zrHTML().replace('class="zr-kopf"', 'class="zr-kopf gr-zr"')}`;
 }
@@ -1834,7 +1837,7 @@ function moderation() {
       : [`${zahl(w[0].wert)} Personenkilometer, etwa ${zahl(w[1].wert)} Schritte, ${zahl(w[2].wert)} halbe Brathähnchen verbrannt.`, `Weiter schaltet auf ${zahl(bier.wert)} Liter Bier.`];
   }
   if (k.art === "gruppen") {
-    const gr = [...new Set(D.teams.map(t => t.gruppe))].sort((a, b) => a - b).map(g => uhr(D.teams.find(t => t.gruppe === g).startAt));
+    const gr = [...new Set(D.teams.map(t => t.gruppe))].sort((a, b) => a - b).map(g => uhr(gruppenStart(g)));
     return [`${gr.length} Startgruppen, Start ${gr.join(", ")} Uhr. Gewertet wird die Zeit ab dem eigenen Start.`, nach];
   }
   if (k.art === "karte") {

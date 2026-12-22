@@ -249,6 +249,16 @@
         { click: ".btn[data-act=a-danger][data-key=people]" }, { wait: 400 }] },
     "admin-bereit": { welt: "drawn", view: "admin", ss: { "sj.pin": "4711" },
       steps: [{ until: ".tabs" }, { click: "[data-act=a-tab][data-tab=teams]" }, { wait: 300 }] },
+    // Startgruppen (startgruppen.py, SPIEL.md §28): gruppen = Anzahl, warten = Teams ohne „Los“ ("alle" oder Liste)
+    "gruppen-bereit": { welt: "drawn", view: "admin", ss: { "sj.pin": "4711" }, gruppen: 3, steps: [{ until: ".tabs" }, { click: "[data-act=a-tab][data-tab=teams]" }, { wait: 300 }] },
+    "gruppen-los": { welt: "running", view: "admin", ss: { "sj.pin": "4711" }, gruppen: 3, warten: ["Fuchs", "Igel", "Otter", "Panda", "Pinguin", "Tiger", "Wolf"], minuten: 12, stand: { Adler: [0, false, 0], Delfin: [0, false, 0], Einhorn: [0, false, 0], Eule: [1, false, 0], Flamingo: [1, true, 0] }, fertig: [] },
+    "gruppen-unterwegs": { welt: "running", view: "admin", ss: { "sj.pin": "4711" }, gruppen: 3, fuchs: { solved: 2 }, stand: { Eule: [5, false, 0], Adler: [5, false, 0] }, fertig: [] },
+    "gruppen-ende": { welt: "finished", view: "admin", ss: { "sj.pin": "4711" }, gruppen: 3, warten: ["Wolf"], fuchs: { solved: 4 } },
+    "gruppen-leitung": { welt: "running", view: "team", ls: IM_TEAM, gruppen: 3, warten: ["Fuchs", "Wolf"], minuten: 3 },
+    "gruppen-leitung-eins": { welt: "running", view: "team", ls: IM_TEAM, gruppen: 3, warten: "alle", minuten: 13 },
+    "gruppen-leitung-vorher": { welt: "drawn", view: "team", ls: IM_TEAM, gruppen: 3 },
+    "gruppen-mitglied": { welt: "running", view: "public", ls: { "sj.name": "Jonas Keller", "sj.token": TOK("Jonas Keller") }, gruppen: 3, warten: ["Fuchs", "Wolf"], minuten: 3 },
+    "gruppen-mitglied-vorher": { welt: "drawn", view: "public", ls: { "sj.name": "Jonas Keller", "sj.token": TOK("Jonas Keller") }, gruppen: 3 },
     "admin-start-dialog": { welt: "drawn", view: "admin", ss: { "sj.pin": "4711" },
       steps: [{ until: ".tabs" }, { click: "[data-act=a-tab][data-tab=teams]" }, { wait: 300 }, { click: ".akopf [data-act=a-start]" }, { wait: 400 }] },
     "admin-vollbild": { welt: "running", view: "admin", ss: { "sj.pin": "4711" }, fuchs: { solved: 1 }, settle: 3500,
@@ -264,7 +274,7 @@
   const WELT = { status: C.welt, background: "klassisch", testMode: !!C.testMode, prizeCount: 3, durationMin: 180 };
   // bugjagd4.py: ein zweites Leitungsgerät ändert den Spielstand, während hier ein Dialog offen steht
   window.__WELT = WELT;
-  const elapsed = C.welt === "finished" ? 185 : 72;   // Minuten seit dem Start
+  const elapsed = C.minuten || (C.welt === "finished" ? 185 : 72);   // Minuten seit dem Start
   WELT.startedAt = (C.welt === "running" || C.welt === "finished") ? NOW - elapsed * MIN : null;
   WELT.finishedAt = C.welt === "finished" ? WELT.startedAt + 182 * MIN : null;
   // Fortschritt der anderen Teams: [gelöst, gerade an der Station eingecheckt, Minuten ohne Meldung]
@@ -277,9 +287,21 @@
   const tEnde = WELT.finishedAt || NOW;
   const PKT = [START].concat(STATIONEN);
 
+  WELT.startGroups = C.gruppen || 1; WELT.startGapMin = 10;
+  window.__TEAMS = TEAMS;
+  const verteilen = () => TEAMS.slice().sort((a, b) => a.name.localeCompare(b.name, "de")).forEach((t, i) => t.startGroup = Math.floor(i * WELT.startGroups / TEAMS.length) + 1);
+  verteilen();
+  const wartet = t => C.warten === "alle" || (C.warten || []).includes(t.name);
+  TEAMS.forEach(t => {
+    t.startedAt = !WELT.startedAt || wartet(t) ? null : WELT.startedAt + (t.startGroup - 1) * WELT.startGapMin * MIN;
+  });
+  // wie team_startzeit und startplan_basis in der Datenbank
+  const startzeit = t => WELT.startGroups === 1 ? WELT.startedAt : t.startedAt;
+  const planBasis = () => { const l = TEAMS.filter(t => t.startGroup === 1 && t.startedAt).map(t => t.startedAt); return l.length ? Math.min(...l) : TEAMS.some(t => t.startGroup === 1) ? null : WELT.startedAt; };
+
   TEAMS.forEach(t => {
     t.solved = 0; t.checkedIn = false; t.place = null; t.finishedAt = null; t.events = []; t.points = []; t.position = null; t.lastActivity = null;
-    if (!WELT.startedAt) return;
+    if (!WELT.startedAt || !startzeit(t)) return;
     const tab = C.welt === "finished" ? STAND_ENDE : STAND_LAUF;
     let [solved, anStation, lag] = (C.stand && C.stand[t.name]) || tab[t.name] || [0, false, 0];
     if (t.name === "Fuchs") { solved = FU.solved; anStation = FU.checkedIn; }
@@ -416,12 +438,14 @@
     const all = f.solved >= LISTE.length;
     const cur = all ? null : LISTE[f.solved];
     const sum = LISTE.slice(0, f.solved).reduce((s, x) => s + x.digit, 0);
-    const running = WELT.status === "running";
+    const los = startzeit(t), wartend = WELT.status === "running" && !los, running = WELT.status === "running" && !wartend;
+    const gruppen = WELT.startGroups > 1;
     const place = t.place;
     return {
       team: { id: t.id, name: t.name, code: t.code, leaderName: t.leaderName, members: members(t) },
-      background: WELT.background, status: WELT.status, startedAt: iso(WELT.startedAt), durationMin: WELT.durationMin,
-      endsAt: WELT.startedAt ? iso(WELT.startedAt + WELT.durationMin * MIN) : null,
+      background: WELT.background, status: wartend ? "drawn" : WELT.status, startedAt: iso(los), durationMin: WELT.durationMin,
+      startGroup: gruppen ? t.startGroup : null, startPlan: gruppen && wartend && planBasis() ? iso(planBasis() + (t.startGroup - 1) * WELT.startGapMin * MIN) : null,
+      endsAt: los ? iso(los + WELT.durationMin * MIN) : null,
       totalStations: LISTE.length, solvedCount: f.solved,
       digits: LISTE.map((s, i) => i < f.solved && (!WELT.selfieOn || !istFuchs || SELFIE_DA[i + 1]) ? s.digit : null),
       finalDigit: all && !selfieFeld(t, f).pending ? sum % 10 : null,
@@ -444,7 +468,7 @@
   const mitTeams = () => WELT.status !== "registration";
   function publicState() {
     const teams = mitTeams() ? TEAMS : [];
-    const ranking = teams.map(t => ({ teamId: t.id, teamName: t.name, place: t.place, finishedAt: iso(t.finishedAt), solved: t.solved,
+    const ranking = (WELT.startGroups > 1 ? [] : teams).map(t => ({ teamId: t.id, teamName: t.name, place: t.place, finishedAt: iso(t.finishedAt), solved: t.solved,
       lastSolvedAt: iso(t.events.reduce((m, e) => Math.max(m, e.solvedAt || 0), 0) || null), isWinner: !!t.place && t.place <= WELT.prizeCount }))
       .sort((a, b) => (a.place || 99) - (b.place || 99) || b.solved - a.solved || String(a.lastSolvedAt).localeCompare(String(b.lastSolvedAt)));
     return { background: WELT.background, selfieOn: WELT.selfieOn, photosDeleteOn: WELT.photosDeleteOn, status: WELT.status, startedAt: iso(WELT.startedAt), finishedAt: iso(WELT.finishedAt),
@@ -455,7 +479,8 @@
   function adminState() {
     const teams = mitTeams() ? TEAMS : [];
     return { background: WELT.background, status: WELT.status, startedAt: iso(WELT.startedAt), finishedAt: iso(WELT.finishedAt),
-      durationMin: WELT.durationMin, endsAt: WELT.startedAt ? iso(WELT.startedAt + WELT.durationMin * MIN) : null,
+      durationMin: WELT.durationMin, endsAt: TEAMS.some(startzeit) ? iso(Math.max(...TEAMS.map(t => startzeit(t) || 0)) + WELT.durationMin * MIN) : null,
+      startGroups: window.__ALTE_DB ? undefined : WELT.startGroups, startGapMin: window.__ALTE_DB ? undefined : WELT.startGapMin, startPlanBase: window.__ALTE_DB ? undefined : iso(planBasis()),
       caseHint: CASE_HINT, winnerTeamId: (TEAMS.find(x => x.place === 1) || {}).id || null, prizeCount: WELT.prizeCount, testMode: WELT.testMode,
       participants: (C.nurEine ? PERSONEN.slice(0, 1) : PERSONEN).map(p => ({ id: p.id, name: p.name, teamId: mitTeams() ? p.teamId : null, teamName: mitTeams() ? teamOf(p).name : null,
         hatHandy: window.__ALTE_DB ? undefined : !OHNE_HANDY.has(p.name) })),
@@ -467,7 +492,7 @@
       testStart: WELT.testStart || { name: "TSE Berlin, Grenzallee 4", lat: 52.4698774, lng: 13.4627621 },
       aktiveStationen: (WELT.testMode && C.teststation ? [TESTSTATION] : STATIONEN).map(s => ({ id: s.id, position: s.position, name: s.name, lat: s.lat, lng: s.lng, radiusM: s.radiusM })),
       caseCode: CASE_CODE, selfieOn: WELT.selfieOn, photosDeleteOn: WELT.photosDeleteOn, photoCount: fotoListe().length,
-      teams: teams.map(t => ({ id: t.id, name: t.name, code: t.code, leaderId: t.leaderId, leaderName: t.leaderName,
+      teams: teams.map(t => ({ startGroup: window.__ALTE_DB ? undefined : t.startGroup, startedAt: window.__ALTE_DB ? undefined : iso(startzeit(t)), id: t.id, name: t.name, code: t.code, leaderId: t.leaderId, leaderName: t.leaderName,
         leaderAkku: !window.__ALTE_DB && AKKUS[t.leaderName] && !akkuAlt(AKKUS[t.leaderName]) ? { akku: AKKUS[t.leaderName].akku, laedt: AKKUS[t.leaderName].laedt, at: iso(AKKUS[t.leaderName].at) } : undefined,
         memberCount: t.members.length, members: members(t), solved: t.solved,
         currentPosition: t.solved < 5 ? t.solved + 1 : null,
@@ -644,7 +669,11 @@
     admin_delete_test_participants: a => { pin(a); return { deleted: 0, state: adminState() }; },
     admin_add_participants: a => { pin(a); return { added: 0, duplicates: 0, invalid: 0, state: adminState() }; },
     admin_unlock_station: a => { pin(a); window.__UNLOCK = a; return adminState(); },
-    admin_start: a => { pin(a); return { state: adminState() }; },
+    admin_set_start_groups: a => { pin(a); if (a.p_groups !== WELT.startGroups) { WELT.startGroups = a.p_groups; verteilen(); } WELT.startGapMin = a.p_gap_min; return adminState(); },
+    admin_set_team_group: a => { pin(a); const t = TEAMS.find(x => x.id === a.p_team); if (t.startedAt) fehler(`Team ${t.name} ist schon unterwegs.`); t.startGroup = a.p_group; return adminState(); },
+    admin_team_start: a => { pin(a); const t = TEAMS.find(x => x.id === a.p_team); t.startedAt = t.startedAt || Date.now(); return adminState(); },
+    admin_team_start_zurueck: a => { pin(a); const t = TEAMS.find(x => x.id === a.p_team); t.startedAt = null; t.position = null; return adminState(); },
+    admin_start: a => { pin(a); if (WELT.startGroups > 1) { WELT.status = "running"; WELT.startedAt = Date.now(); } return { state: adminState() }; },
     // Fernbedienung der Rückblick-Show (Nachtrag 37), wie die Migration 20261017090000: eine Zeile im Speicher der Seite.
     // fernbedienung.py setzt __rbEcht, dann gehen rb_* ans Netz und page.route teilt den Zustand mit der Handy-Seite.
     rb_befehl: a => { pin(a); if (!["weiter", "zurueck", "pause", "schwarz", "start", "ende"].includes(a.p_befehl)) fehler("Unbekannter Befehl.");

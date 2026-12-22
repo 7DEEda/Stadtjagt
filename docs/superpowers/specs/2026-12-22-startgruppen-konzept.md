@@ -1,6 +1,6 @@
 # Startgruppen und Gesamtzeit (Konzept, 22.12.2026)
 
-Noch nicht gebaut. Grundlage: Planung vom 22.12.2026.
+Gebaut am 22.12.2026, siehe SPIEL.md §28. Grundlage: Planung vom 22.12.2026.
 
 ## Ablauf
 

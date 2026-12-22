@@ -521,6 +521,12 @@ with sync_playwright() as pw:
             pruef([tt[n]["g"] for n in "ABC"] == [0, 1, 2] and "gruppen" in r["ids"] and r["ids"].index("gruppen") == 2, f"drei Startgruppen: Kapitel 'Die Gruppen' nach den Fun Facts ({r['ids'][:4]})")
             pruef(tt["B"]["p"] == 1 and tt["A"]["p"] == 2 and tt["C"]["p"] == 3 and abs(tt["B"]["netto"] - 45) < .01, f"Wertung nach Gesamtzeit ab dem eigenen Start ({r['t']})")
             pruef(all(abs(tt[n]["erst"]) < .5 for n in "ABC"), "alle Gruppen starten im Zeitraffer bei 0:00")
+            # Ein spätes „Los“ schneidet den anderen nichts ab; ein Team ohne „Los“ hält den Zeitraffer nicht auf
+            ts = [dict(team_voll("A", fertig=100), start=0), dict(name="B", start=172)]
+            e = auf(roh(teams=ts, ende=180), "(d.tEnd - d.t0) / 60000")
+            pruef(e >= 100, f"spätes „Los“: Zeitraffer reicht bis zum letzten Zieleinlauf ({e})")
+            r = pg.evaluate("""([roh]) => { roh.state.teams.find(t => t.name === 'B').startedAt = null; const d = RB.test.aufbereiten(roh); return [(d.tEnd - d.t0) / 60000, d.teams.map(t => t.gestartet)]; }""", [roh(teams=[dict(team_voll("A", fertig=100), start=0), dict(name="B", start=0)], ende=180)])
+            pruef(r[1] == [True, False] and r[0] <= 102.1, f"nie gestartet: Zeitraffer endet mit den anderen ({r})")
             # K12: Gleichstand in derselben Sekunde wird benannt
             ts = [team_voll("A", fertig=50 + 0.1 / 60), team_voll("B", fertig=50 + 0.4 / 60), team_voll("C", fertig=55)]
             r = auf(roh(teams=ts, ende=120), "d.teams.map(t => [t.name, t.place, t.gleich || []])")
