@@ -18,6 +18,7 @@ begin
   delete from finishes where true;
   delete from team_positions where true;
   delete from position_log where true;
+  update teams set started_at = null where true;   -- Startgruppen: die Gruppe bleibt
   update game_state set status = 'drawn', started_at = null, finished_at = null,
     winner_team_id = null where id = 1;
   return admin_state(p_pin);

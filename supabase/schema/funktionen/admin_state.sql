@@ -13,7 +13,8 @@ begin
   return (select json_build_object(
     'background', g.background, 'status', g.status, 'startedAt', g.started_at, 'finishedAt', g.finished_at,
     'durationMin', g.duration_min,
-    'endsAt', case when g.started_at is null then null else g.started_at + make_interval(mins => g.duration_min) end,
+    'endsAt', (select max(team_startzeit(t.id)) from teams t) + make_interval(mins => g.duration_min),   -- Startgruppen: bis das letzte Team fertig sein muss
+    'startGroups', g.start_groups, 'startGapMin', g.start_gap_min, 'startPlanBase', startplan_basis(),
     'caseHint', g.case_hint,
     'winnerTeamId', g.winner_team_id,
     'prizeCount', g.prize_count,
@@ -45,7 +46,7 @@ begin
     'caseCode', (select string_agg(s.digit::text, '' order by s.position) from stations s)
                 || ((select coalesce(sum(digit),0) from stations) % 10)::text,
     'teams', coalesce((select json_agg(to_json(y)) from (
-        select t.id, t.name, t.code,
+        select t.id, t.name, t.code, t.start_group as "startGroup", team_startzeit(t.id) as "startedAt",
           t.leader_participant_id as "leaderId",
           (select p.name from participants p where p.id = t.leader_participant_id) as "leaderName",
           -- Rollen und Akku 29.10.: Akku der Teamleitung, nur bis 10 min Alter (sonst null)

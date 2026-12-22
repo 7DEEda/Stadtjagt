@@ -15,6 +15,12 @@ begin
   if g.status <> 'running' then
     return json_build_object('ok', false, 'message', 'Das Spiel läuft gerade nicht.', 'state', team_state(p_code));
   end if;
+  -- Startgruppen: vor dem eigenen Start zählt nichts. Die Sperre lässt "Los zurücknehmen" warten.
+  perform 1 from teams where id = t.id for share;
+  if team_startzeit(t.id) is null then
+    return json_build_object('ok', false, 'message', 'Euer Team ist noch nicht gestartet. Die Spielleitung gibt euch das Zeichen.',
+      'state', team_state(p_code));
+  end if;
   cur := current_station(t.id);
   if cur.id is null then
     return json_build_object('ok', false, 'message', 'Alle Stationen sind gelöst.', 'state', team_state(p_code));

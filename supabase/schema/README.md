@@ -28,7 +28,7 @@ zusammenpassen.
 
 ## Rechte
 
-Stand: 65 Funktionen (Trigger 2, intern 12, nur PIN 33, offen 18), 13 Tabellen, 1 Sichten.
+Stand: 72 Funktionen (Trigger 2, intern 15, nur PIN 37, offen 18), 13 Tabellen, 1 Sichten.
 
 - **offen**: `anon` darf aufrufen, die Funktion ruft `require_admin` nicht selbst auf
   (öffentlicher Zustand, Team-Funktionen mit Team-Code oder Token)
@@ -64,10 +64,14 @@ Hilfsfunktion prüft, steht als "offen".
 | `admin_set_selfie(p_pin text, p_on boolean, p_delete_on date)` | nur PIN | ja | ja | ja |
 | `admin_set_settings(p_pin text, p_duration_min integer, p_case_hint text)` | nur PIN | ja | ja | ja |
 | `admin_set_start(p_pin text, p_route text, p_name text, p_lat double precision, p_lng double precision)` | nur PIN | ja | ja | ja |
+| `admin_set_start_groups(p_pin text, p_groups integer, p_gap_min integer)` | nur PIN | ja | ja | ja |
+| `admin_set_team_group(p_pin text, p_team uuid, p_group integer)` | nur PIN | ja | ja | ja |
 | `admin_set_test_mode(p_pin text, p_on boolean)` | nur PIN | ja | ja | ja |
 | `admin_solve_station(p_pin text, p_team uuid, p_position integer)` | nur PIN | ja | ja | ja |
 | `admin_start(p_pin text)` | nur PIN | ja | ja | ja |
 | `admin_state(p_pin text)` | nur PIN | ja | ja | ja |
+| `admin_team_start(p_pin text, p_team uuid)` | nur PIN | ja | ja | ja |
+| `admin_team_start_zurueck(p_pin text, p_team uuid)` | nur PIN | ja | ja | ja |
 | `admin_tracks(p_pin text, p_since timestamp with time zone)` | nur PIN | ja | ja | ja |
 | `admin_unlock_station(p_pin text, p_team uuid, p_position integer)` | nur PIN | ja | ja | ja |
 | `aktive_route()` | intern | nein | nein | nein |
@@ -95,6 +99,8 @@ Hilfsfunktion prüft, steht als "offen".
 | `report_position(p_code text, p_lat double precision, p_lng double precision, p_acc double precision, p_kompass text, p_token text, p_pin text)` | offen | ja | ja | ja |
 | `require_admin(p_pin text)` | intern | nein | nein | nein |
 | `reveal_tip(p_code text, p_token text, p_pin text)` | offen | ja | ja | ja |
+| `startgruppen_verteilen()` | intern | nein | nein | nein |
+| `startplan_basis()` | intern | nein | nein | nein |
 | `submit_answer(p_code text, p_answer text, p_position integer, p_token text, p_pin text)` | offen | ja | ja | ja |
 | `submit_final(p_code text, p_value text, p_lat double precision, p_lng double precision, p_acc double precision, p_token text, p_pin text)` | offen | ja | ja | ja |
 | `team_by_code(p_code text)` | intern | nein | nein | nein |
@@ -106,4 +112,5 @@ Hilfsfunktion prüft, steht als "offen".
 | `team_selfie(p_code text, p_position integer, p_photo text, p_thumb text, p_token text, p_pin text)` | offen | ja | ja | ja |
 | `team_selfie_skip(p_code text, p_position integer, p_token text, p_pin text)` | offen | ja | ja | ja |
 | `team_set_leader(p_code text, p_name text, p_token text, p_pin text)` | offen | ja | ja | ja |
+| `team_startzeit(p_team uuid)` | intern | nein | nein | nein |
 | `team_state(p_code text)` | offen | ja | ja | ja |

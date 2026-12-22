@@ -11,6 +11,9 @@ declare cur stations;
 begin
   perform require_admin(p_pin);
   perform 1 from teams where id = p_team for update;
+  if (select status from game_state where id = 1) = 'running' and team_startzeit(p_team) is null then   -- Startgruppen
+    raise exception 'Dieses Team ist noch nicht gestartet.' using errcode='P0001';
+  end if;
   cur := current_station(p_team);
   if cur.id is null then raise exception 'Dieses Team hat alle Stationen gelöst.' using errcode='P0001'; end if;
   if p_position is not null and cur.position <> p_position then

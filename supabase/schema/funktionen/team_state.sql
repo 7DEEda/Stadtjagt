@@ -9,12 +9,13 @@ CREATE OR REPLACE FUNCTION public.team_state(p_code text)
 AS $function$
 declare v_bremse text; t teams; g game_state; cur stations; row_p progress;
         v_total int; v_solved int; v_sum int; v_all boolean; v_place int; v_done int;
-        v_pend stations; v_ersetzbar int;
+        v_pend stations; v_ersetzbar int; v_start timestamptz;
 begin
   v_bremse := team_code_bremse(p_code);
   if v_bremse is not null then return team_code_abgelehnt(v_bremse); end if;
   t := team_by_code(p_code);
   select * into g from game_state where id = 1;
+  v_start := team_startzeit(t.id);
   -- Nachtrag 25: fällige Fotos verschwinden beim nächsten Abruf
   delete from station_photos where (select photos_delete_on from game_state where id = 1) <= current_date;
   select count(*) into v_total from stations;
@@ -55,10 +56,14 @@ begin
         'laedt', case when p3.akku_at > now() - interval '10 minutes' then p3.akku_laedt end) order by p3.name)
       from participants p3 where p3.team_id = t.id), '[]'::json),
     'background', g.background,
-    'status', g.status,
-    'startedAt', g.started_at,
+    -- Startgruppen: bis zum eigenen "Los" gilt das Team als ausgelost, dann laufen seine Zeiten ab dem eigenen Start
+    'status', case when g.status = 'running' and v_start is null then 'drawn' else g.status end,
+    'startedAt', v_start,
+    'startGroup', case when g.start_groups > 1 then t.start_group end,
+    'startPlan', case when g.start_groups > 1 and g.status = 'running' and v_start is null
+                      then startplan_basis() + make_interval(mins => g.start_gap_min * (t.start_group - 1)) end,
     'durationMin', g.duration_min,
-    'endsAt', case when g.started_at is null then null else g.started_at + make_interval(mins => g.duration_min) end,
+    'endsAt', v_start + make_interval(mins => g.duration_min),
     'totalStations', v_total,
     'solvedCount', v_solved,
     -- Ziffern: nur für gelöste Stationen, die sechste erst wenn alles gelöst ist
@@ -69,7 +74,7 @@ begin
         from stations s left join progress pr on pr.station_id = s.id and pr.team_id = t.id
       ) q),
     'finalDigit', case when v_all then v_sum % 10 else null end,
-    'station', case when cur.id is null or g.status <> 'running' then null else json_build_object(
+    'station', case when cur.id is null or g.status <> 'running' or v_start is null then null else json_build_object(
         'position', cur.position, 'name', cur.name, 'locationHint', cur.location_hint,
         'lat', cur.lat, 'lng', cur.lng, 'radiusM', cur.radius_m,
         -- Nachtrag 26: ab wann sich der Name auf dem Handy entschlüsselt (null = sofort lesbar)
@@ -90,8 +95,8 @@ begin
     'caseHint', g.case_hint,
     'place', v_place,
     'prizeCount', g.prize_count,
-    'prizesLeft', greatest(g.prize_count - v_done, 0),
-    'winnerTeamId', g.winner_team_id,
+    'prizesLeft', case when g.start_groups = 1 then greatest(g.prize_count - v_done, 0) else g.prize_count end,
+    'winnerTeamId', case when g.start_groups = 1 then g.winner_team_id end,
     'isWinner', coalesce(v_place <= g.prize_count, false),
     'testMode', g.test_mode,
     'selfie', json_build_object(

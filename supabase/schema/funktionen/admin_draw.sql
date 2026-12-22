@@ -59,6 +59,7 @@ begin
     select p.id from participants p where p.team_id = t.id order by (p.token is null), random() limit 1)
     where true;
 
+  perform startgruppen_verteilen();
   update game_state set status = 'drawn' where id = 1;
   return admin_state(p_pin);
 end $function$;

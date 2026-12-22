@@ -20,11 +20,15 @@ create table public.game_state (
   test_start_name text default 'Start'::text not null,
   test_start_lat double precision,
   test_start_lng double precision,
+  start_groups integer default 1 not null,
+  start_gap_min integer default 10 not null,
   constraint game_state_background_check CHECK ((background = ANY (ARRAY['klassisch'::text, 'a'::text, 'b'::text, 'c'::text]))),
   constraint game_state_duration_min_check CHECK (((duration_min >= 10) AND (duration_min <= 720))),
   constraint game_state_id_check CHECK ((id = 1)),
   constraint game_state_pkey PRIMARY KEY (id),
   constraint game_state_prize_count_check CHECK (((prize_count >= 0) AND (prize_count <= 16))),
+  constraint game_state_start_gap_min_check CHECK (((start_gap_min >= 0) AND (start_gap_min <= 60))),
+  constraint game_state_start_groups_check CHECK (((start_groups >= 1) AND (start_groups <= 6))),
   constraint game_state_status_check CHECK ((status = ANY (ARRAY['registration'::text, 'drawn'::text, 'running'::text, 'finished'::text]))),
   constraint game_state_winner_team_id_fkey FOREIGN KEY (winner_team_id) REFERENCES teams(id) ON DELETE SET NULL
 );

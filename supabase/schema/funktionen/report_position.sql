@@ -17,6 +17,7 @@ begin
   end if;
   t := team_eingabe(p_code, p_token, p_pin);
   if t.id is null then perform team_code_abgelehnt(current_setting('sj.code_fehler', true)); return; end if;   -- Bremse (Bugjagd 03.11.)
+  if team_startzeit(t.id) is null then return; end if;   -- Startgruppen: der Weg zählt ab dem eigenen Start
   insert into team_positions(team_id, lat, lng, accuracy_m, updated_at, kompass)
   values (t.id, p_lat, p_lng, p_acc, now(), case when p_kompass in ('ok', 'unzuverlaessig') then p_kompass end)
   on conflict (team_id) do update

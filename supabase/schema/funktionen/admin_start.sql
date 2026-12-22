@@ -35,6 +35,8 @@ begin
   delete from finishes where true;
   update game_state set status = 'running', started_at = now(),
     finished_at = null, winner_team_id = null where id = 1;
+  -- Startgruppen: ab jetzt bekommt jedes Team sein eigenes "Los"
+  update teams set started_at = null where true;
   return json_build_object('warning',
     case when cardinality(v_warn) = 0 then null else 'Achtung: ' || array_to_string(v_warn, ' ') end,
     'state', admin_state(p_pin));
