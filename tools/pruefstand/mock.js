@@ -476,14 +476,20 @@
       participantCount: PERSONEN.length, stationCount: 5,
       teams: teams.map(t => ({ id: t.id, name: t.name, leaderName: t.leaderName, members: members(t) })), ranking };
   }
+  // Vorfälle (23.12.2026): Codes zum Verbinden { code: { id, tok, benutzt } } und Sicherungen
+  const HANDY = window.__HANDY = {}, SICHER = window.__SICHER = [];
+  const sichern = (grund, auto) => { const T = mitTeams() ? TEAMS : [];
+    SICHER.unshift({ id: SICHER.length + 1, at: iso(jetzt()), grund, auto: !!auto, status: WELT.status, personen: PERSONEN.length, teams: T.length, geloest: T.reduce((n, t) => n + t.solved, 0) }); };
+  const sicherListe = () => ({ fotos: 0, liste: SICHER.slice() });
   function adminState() {
     const teams = mitTeams() ? TEAMS : [];
     return { background: WELT.background, status: WELT.status, startedAt: iso(WELT.startedAt), finishedAt: iso(WELT.finishedAt),
       durationMin: WELT.durationMin, endsAt: TEAMS.some(startzeit) ? iso(Math.max(...TEAMS.map(t => startzeit(t) || 0)) + WELT.durationMin * MIN) : null,
       startGroups: window.__ALTE_DB ? undefined : WELT.startGroups, startGapMin: window.__ALTE_DB ? undefined : WELT.startGapMin, startPlanBase: window.__ALTE_DB ? undefined : iso(planBasis()),
       caseHint: CASE_HINT, winnerTeamId: (TEAMS.find(x => x.place === 1) || {}).id || null, prizeCount: WELT.prizeCount, testMode: WELT.testMode,
+      pinKurz: window.__ALTE_DB || window.__OHNE_VORFALL ? undefined : !!window.__PIN_KURZ,   // Migration 20261223120000
       participants: (C.nurEine ? PERSONEN.slice(0, 1) : PERSONEN).map(p => ({ id: p.id, name: p.name, teamId: mitTeams() ? p.teamId : null, teamName: mitTeams() ? teamOf(p).name : null,
-        hatHandy: window.__ALTE_DB ? undefined : !OHNE_HANDY.has(p.name) })),
+        hatHandy: window.__ALTE_DB ? undefined : !OHNE_HANDY.has(p.name), codeBenutzt: (Object.values(HANDY).find(h => h.id === p.id) || {}).benutzt })),
       stations: STATIONEN.map(s => ({ id: s.id, position: s.position, name: s.name, lat: s.lat, lng: s.lng, radiusM: s.radiusM,
         locationHint: s.locationHint, riddle: s.riddle, answer: s.answer, digit: s.digit, tip: s.tip,
         revealStartM: s.revealStartM, revealClearM: s.revealClearM, route: "echt" })),
@@ -492,7 +498,7 @@
       testStart: WELT.testStart || { name: "TSE Berlin, Grenzallee 4", lat: 52.4698774, lng: 13.4627621 },
       aktiveStationen: (WELT.testMode && C.teststation ? [TESTSTATION] : STATIONEN).map(s => ({ id: s.id, position: s.position, name: s.name, lat: s.lat, lng: s.lng, radiusM: s.radiusM })),
       caseCode: CASE_CODE, selfieOn: WELT.selfieOn, photosDeleteOn: WELT.photosDeleteOn, photoCount: fotoListe().length,
-      teams: teams.map(t => ({ startGroup: window.__ALTE_DB ? undefined : t.startGroup, startedAt: window.__ALTE_DB ? undefined : iso(startzeit(t)), id: t.id, name: t.name, code: t.code, leaderId: t.leaderId, leaderName: t.leaderName,
+      teams: teams.map(t => ({ solvedAt: Object.fromEntries(t.events.filter(e => e.solvedAt).map(e => [e.position, iso(e.solvedAt)])), startGroup: window.__ALTE_DB ? undefined : t.startGroup, startedAt: window.__ALTE_DB ? undefined : iso(startzeit(t)), id: t.id, name: t.name, code: t.code, leaderId: t.leaderId, leaderName: t.leaderName,
         leaderAkku: !window.__ALTE_DB && AKKUS[t.leaderName] && !akkuAlt(AKKUS[t.leaderName]) ? { akku: AKKUS[t.leaderName].akku, laedt: AKKUS[t.leaderName].laedt, at: iso(AKKUS[t.leaderName].at) } : undefined,
         memberCount: t.members.length, members: members(t), solved: t.solved,
         currentPosition: t.solved < 5 ? t.solved + 1 : null,
@@ -525,7 +531,9 @@
   const ANGEMELDET = {}, NEU = {};
   PERSONEN.forEach(p => { ANGEMELDET[norm(p.name)] = p.token; });
   const fehler = msg => { const e = new Error(msg); e.rpc = true; throw e; };
-  const pin = a => { if (a.p_pin !== "4711") fehler("Falsche PIN."); };
+  let pinJetzt = "4711";
+  const pin = a => { if (window.__PIN_ZU) fehler("Zu viele Fehlversuche mit der PIN aus diesem Netz. Bitte in 7 Minuten noch einmal versuchen, oder sofort über mobile Daten statt WLAN.");
+    if (a.p_pin !== pinJetzt) fehler("Falsche PIN."); };
   // Notweg-Schlüssel (09.11.2026): gültige Schlüssel mit ihrem Team-Code; ein Test kann einen löschen (abgelaufen)
   const NOTWEG = window.__NOTWEG = { n: 0, gilt: {} };
   const fuchsByCode = code => { const t = TEAMS.find(x => x.code === String(code || "").trim().toUpperCase()); if (!t || !mitTeams()) fehler("Unbekannter Team-Code."); return t; };
@@ -656,6 +664,26 @@
       WELT.selfieOn = !!a.p_on; WELT.photosDeleteOn = a.p_delete_on || null; return adminState(); },
     admin_delete_photos: a => { pin(a); ANDERE_FOTOS.length = 0; Object.keys(FOTOS).forEach(k => delete FOTOS[k]); return adminState(); },
     admin_state: a => { pin(a); return adminState(); },
+    // Vorfälle (23.12.2026)
+    admin_phone_code: a => { pin(a); const p = PERSONEN.find(x => x.id === a.p_participant); Object.keys(HANDY).forEach(c => { if (HANDY[c].id === p.id) delete HANDY[c]; });
+      const code = String(123456789012 + (window.__CODES = (window.__CODES || 0) + 1)); HANDY[code] = { id: p.id, tok: null, benutzt: false };
+      return { code, id: p.id, name: p.name, giltBis: iso(jetzt() + 30 * MIN) }; },
+    connect_phone: a => { (window.__CONNECT = window.__CONNECT || []).push(a); const h = HANDY[String(a.p_code).replace(/[^0-9]/g, "")];
+      if (!h || (h.benutzt && h.tok !== a.p_token)) fehler("Dieser Code gilt nicht mehr. Lass dir von der Spielleitung einen neuen geben.");
+      const p = PERSONEN.find(x => x.id === h.id); h.benutzt = true; h.tok = p.token = a.p_token; ANGEMELDET[norm(p.name)] = p.token;
+      return { name: p.name, token: p.token, team: mitTeams() ? teamOf(p).name : null }; },
+    admin_set_times: a => { pin(a); window.__ZEITEN = a; const t = TEAMS.find(x => x.id === a.p_team);
+      if (window.__ZEIT_FEHLER) fehler(window.__ZEIT_FEHLER);
+      if (a.p_start) t.startedAt = Date.parse(a.p_start);
+      Object.entries(a.p_solved || {}).forEach(([n, ts]) => { let e = t.events.find(x => x.position === Number(n)); if (!e) t.events.push(e = { position: Number(n), checkedInAt: Date.parse(ts) }); e.solvedAt = Date.parse(ts); });
+      t.solved = t.events.filter(e => e.solvedAt).length; sichern("vor dem Ändern von Zeiten"); return adminState(); },
+    admin_backups: a => { pin(a); return sicherListe(); },
+    admin_backup_now: a => { pin(a); sichern("von Hand"); return sicherListe(); },
+    admin_backup_file: a => { pin(a); return { projekt: "stadtjagd", version: 1, erstellt: iso(jetzt()), teams: [] }; },
+    admin_restore: a => { pin(a); window.__RESTORE = a; sichern("vor dem Wiederherstellen"); return adminState(); },
+    admin_restore_file: a => { pin(a); window.__RESTORE = a; sichern("vor dem Wiederherstellen"); return adminState(); },
+    admin_backups_delete: a => { pin(a); SICHER.length = 0; return sicherListe(); },
+    admin_set_pin: a => { pin(a); pinJetzt = a.p_new; window.__PIN_KURZ = false; return adminState(); },
     admin_notweg: a => { pin(a); const t = fuchsByCode(a.p_code), token = "nw-mock-" + t.code + "-" + (++NOTWEG.n);
       NOTWEG.gilt[token] = t.code; return { token, team: t.name, giltBis: new Date(Date.now() + 12 * 3600e3).toISOString() }; },
     notweg_ende: a => { delete NOTWEG.gilt[a.p_token]; return null; },
@@ -721,6 +749,8 @@
     // __weg: nur diese Aufrufe scheitern wie im Funkloch. __halten: diese Aufrufe werden beantwortet (Stand zum Sendezeitpunkt),
     // die Antwort kommt aber erst nach window.__freigeben()
     if (passt(window.__weg)) throw new TypeError("Prüfstand: Funkloch");
+    if ((window.__ALTE_DB || window.__OHNE_VORFALL) && /^(admin_(phone_code|set_times|backup.*|restore.*)|connect_phone)$/.test(fn))
+      return antwort(404, { code: "PGRST202", message: "Could not find the function public." + fn + " in the schema cache" });
     // Datenbank ohne die Migration des Notweg-Schlüssels (__OHNE_NOTWEG), oder ganz ohne W5
     if ((fn === "admin_notweg" || fn === "notweg_ende") && (window.__OHNE_NOTWEG || window.__OHNE_W5 || window.__ALTE_DB))
       return antwort(404, { code: "PGRST202", message: "Could not find the function public." + fn + " in the schema cache" });

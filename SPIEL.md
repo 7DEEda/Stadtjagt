@@ -290,7 +290,7 @@ mit dem Team-Code.
   `anon` und `authenticated` gesperrt. Prüfen: `tools/pruefstand/rechte_db.py`
   (Nachtrag 31: Nachtrag 28 hatte `current_station` neu angelegt und die Sperre
   verloren).
-- Admin-Funktionen prüfen die PIN serverseitig (`require_admin`).
+- Admin-Funktionen prüfen die PIN serverseitig (`admin_ok`, §31).
 - Eingaben fürs Team (Check-in, Antwort, Tipp, Koffer, Fotos, Leitung abgeben, Position) nimmt der Server seit W5
   nur mit dem Geräte-Schlüssel der aktuellen Teamleitung oder mit der Admin-PIN an (`team_eingabe`, §23). Lesen
   (`team_state`) geht weiter mit dem Team-Code.
@@ -318,12 +318,11 @@ Bewusst akzeptiert oder offen:
 - Mitglieder können Ziffern an andere Teams weitergeben (nicht technisch zu
   verhindern). Seit Nachtrag 13 bringt das nur noch den Weg ab, nicht den
   Platz: den Code muss man am Koffer eingeben.
-- Admin-PIN im Klartext in `game_state.admin_pin`, ohne Bremse gegen
-  Durchprobieren. Die Vorgabe `2026` steht im öffentlichen Repo: live eine
-  lange PIN setzen. Seit Nachtrag 20 verlangt jede Änderung mindestens 12
-  Zeichen (Trigger auf `game_state`); eine alte kurze PIN gilt, bis sie
-  geändert wird. Ein Fehlversuchszähler geht nicht einfach: `require_admin`
-  bricht mit einer Exception ab, die das Hochzählen zurückrollen würde.
+- Admin-PIN im Klartext in `game_state.admin_pin`. Die Vorgabe der
+  Init-Migration steht im öffentlichen Repo: live eine lange PIN setzen
+  (Reiter Einstellungen, §31). Jede Änderung verlangt mindestens 12 Zeichen;
+  eine alte kurze PIN gilt, bis sie geändert wird. Gegen Durchprobieren
+  bremst seit §31 `admin_ok` je Netz.
 - Team-Codes (16 Tiere × 900000 Zahlen) lassen sich mit vielen Anfragen raten;
   unter Kollegen hingenommen.
 - **Offen und vor dem Event zu lösen:** Das Repo ist öffentlich, und GitHub
@@ -365,7 +364,7 @@ mockups/                   Entwürfe (Kompass einmessen, Reihenfolge, Hintergrun
   `S.gps`, `S.mit`, `S.lookup`, …). `render()` baut `#app` komplett per
   `innerHTML` neu.
 - **Ansichten:** `viewPublic`, `viewTeam` → `teamAnsicht(st, lesen)`,
-  `viewAdmin` (Reiter Karte und Teams, Zeitachse, Auslosen, Teilnehmende, Stationen, Fotos, Daten löschen).
+  `viewAdmin` (Reiter Karte und Teams, Zeitachse, Auslosen, Teilnehmende, Stationen, Fotos, Einstellungen, Sicherung, Löschen).
   Eine Setup-Ansicht gibt es nicht mehr: ohne `config.js` erscheint die Meldung
   aus `rpc()`. Routing über den Hash (`#/public`, `#/team`,
   `#/admin`).
@@ -566,8 +565,7 @@ node -e 'const h=require("fs").readFileSync("index.html","utf8");[...h.matchAll(
 - Rätsel, Lösungen und Ortshinweise der fünf Stationen fehlen (Platzhalter).
 - Öffentliche Auslieferung des ganzen Repos (siehe 7.), neuer Koffer-Code.
 - Echte Nummer für die Hilfe-Knöpfe statt `491720000000`.
-- Live-PIN verlängern (siehe 7.); `2026` ist sie nicht mehr, hat aber nur
-  4 Zeichen. Neue PINs verlangen seit Nachtrag 20 mindestens 12.
+- Live-PIN prüfen und wenn nötig verlängern (siehe 7. und §31).
 - Hintergrund-Variante festlegen (umschaltbar im Reiter Einstellungen; aktiv ist
   A; B zeigt noch den Altstadt-Ausschnitt, Neuerzeugung siehe HANDOFF).
 - Testumgebung und Testskripte ins Repo übernehmen.
@@ -1475,3 +1473,57 @@ gewählt. Prüfung `tools/pruefstand/rueckblick.py`, Gruppe 15, Bildrate in Grup
 - **Siegerbild:** Die Stufen in Teamfarbe wachsen nacheinander, 3, 2, 1; danach springt der Kreis des Teams auf.
 - **Bewusst unverändert:** Auf der Award-Route bleibt der Kopf an jeder Station stehen. Ein gleichmäßiges Tempo war
   vorgeschlagen und ist abgelehnt.
+
+## 31. Vorfälle am Eventtag: Handy, PIN, Zeiten, Sicherung (23.12.2026)
+
+Vier Lücken aus der Durchsicht der Randfälle (`randfaelle_db.mjs`, `randfaelle.py`). Migration
+`20261223120000_vorfall.sql`, zweimal einspielbar. Ohne sie zeigt die App nichts davon (`mitVorfall`, erkannt an `pinKurz`).
+
+**Handy neu verbinden.** Ein Handy ist leer, kaputt oder hat seine Anmeldung verloren (Website-Daten gelöscht, anderer
+Browser): Die Spielleitung tippt in der Teamzeile „Handy der Leitung verbinden“ oder bei einer Person „Handy“ an und zeigt
+QR-Code und 12 Ziffern. Am neuen Handy: scannen, oder „Code von der Spielleitung eingeben“ auf der Anmeldeseite.
+
+- `admin_phone_code` legt den Code an (30 Minuten, einmal, je Person nur der letzte), `connect_phone` setzt den
+  Geräte-Schlüssel der Person neu. Das bisherige Handy ist damit abgemeldet. Kommt die Antwort nicht an, darf dasselbe
+  Handy mit demselben Schlüssel noch einmal fragen (`sj.handy.neu` im `sessionStorage`).
+- Der Link `#/handy/<code>` füllt nur das Feld aus, verbunden wird erst mit dem Tipp. Der Code verschwindet aus der Adresse.
+- Falsche Codes: 20 verschiedene je Netz in 10 Minuten. 12 Ziffern, damit Raten auch ohne diese Bremse aussichtslos ist.
+- Kennt der Server einen Schlüssel nicht mehr, wirft die App ihn nicht weg, sondern parkt ihn 7 Tage (`sj.token.alt`). Nach
+  dem Wiederherstellen einer Sicherung sind die Handys so von selbst wieder dabei.
+
+**Bremse für die Admin-PIN.** `admin_ok` ersetzt `require_admin` in allen Admin-Funktionen. Es zählt je Netz (IPv6: /64)
+verschiedene falsche PINs; ab 20 in 10 Minuten ist dieses Netz zu, auch für die richtige, wenn sie kürzer als 12 Zeichen ist.
+Eine lange PIN geht immer durch, sonst könnte jeder im Hotel-WLAN die Spielleitung aussperren. Dieselbe alte PIN auf einem
+vergessenen Gerät zählt nur einmal. **Die Bremse ist nur die zweite Sicherung, die lange PIN die erste:** wer die Antwort
+über `?select=` absichtlich zum Fehler macht, rollt den Zähler zurück. Per GET antworten die Funktionen nicht („Nur per
+POST.“), dort könnte die Datenbank nicht zählen. Eine Ablehnung kommt als HTTP 400 statt als
+Ausnahme, sonst würde der Zähler zurückgerollt. Der Text enthält absichtlich nicht „Falsche PIN“, darauf meldet die App ab.
+Neue Admin-Funktionen beginnen mit `if not admin_ok(p_pin) then return admin_abgelehnt(); end if;`.
+PIN ändern: Reiter Einstellungen. Ist sie kürzer als 12 Zeichen, steht oben ein roter Hinweis.
+
+**Zeiten ändern.** Teamzeile, „Zeiten ändern“, ab dem Spielstart und auch nach dem Ende (`admin_set_times`). Geht nur
+Geändertes raus, behalten die übrigen Zeiten ihre Sekunden. Der Server lehnt Lücken, falsche Reihenfolge und Zeiten in der
+Zukunft ab. Ein eingetragener Wert lässt sich ändern, nicht löschen. Bei einer Startgruppe gilt der Start für alle.
+
+**Sicherung.** Tabelle `sicherungen`, Fotos in `sicherung_fotos`, eigener Reiter. Damit neun Reiter in die Leiste passen, heißt
+„Daten löschen“ dort seitdem „Löschen“.
+
+- Von selbst alle 5 Minuten im laufenden Spiel (`sicherung_takt` über pg_cron, Job `stadtjagd-sicherung`; zusätzlich bei
+  jedem `admin_state`). Derselbe Job hält die Löschfristen ein, auch wenn niemand mehr die Spielleitung öffnet. Dazu vor Auslosen, Zurücksetzen, Löschen, Beenden, Zeiten ändern und Wiederherstellen.
+- Die letzten 40 automatischen und 30 übrigen bleiben, höchstens 7 Tage. Routen und Fotos sind bei Auslosen, Zurücksetzen
+  und „Alle löschen“ dabei.
+- Wiederherstellen setzt Teams, Fortschritt und Zeiten genau zurück. Personen, die seitdem kamen, und seitdem verbundene
+  Handys bleiben. Rätsel, Stationen, PIN und Löschdatum ändern sich nicht.
+- Ein Stand von vor „Alle löschen“ bringt auch die damaligen Handys zurück. Wurde danach ein verlorenes Handy ersetzt, das
+  neue noch einmal verbinden.
+- „Als Datei herunterladen“ trägt alles außer Fotos und PIN, aber die Geräte-Schlüssel: nicht weitergeben. Die Datei passt
+  auch in eine neue Datenbank, die Stationen werden notfalls über ihre Nummer zugeordnet.
+- „Standortdaten löschen“ und „Alle Fotos löschen“ räumen auch die Sicherungen auf, das Löschdatum der Fotos ebenso.
+
+**Unabhängige Prüfung am 23.12.2026:** keine Rechte-Lücke, neun Funde (Bremse per GET und über `?select=` umgehbar, zwei
+Codes zugleich, Löschfrist nur bei offener Spielleitung, dazu kleinere), eingearbeitet oder hier vermerkt. Echte
+Gleichzeitigkeit ist nur am Code geprüft, die Testdatenbank kennt nur eine Verbindung. **Offen, älter als diese Migration:**
+Team-Codes lassen sich über denselben `?select=`-Weg durchprobieren. Damit könnte jemand mitlesen, nicht eingeben. Abhilfe
+wäre ein längerer Code beim Auslosen (etwa 10 statt 6 Ziffern).
+
+**Prüfstand:** `vorfall_db.mjs` (Datenbank, PGlite) und `vorfall.py` (Oberfläche, Teile mit `--teile 1,2`).

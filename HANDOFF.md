@@ -867,8 +867,7 @@ Spiel). Stand: live seit 19.09.2026 (gepusht, Nachtrag 20 eingespielt und über
   (Zeitfilter `recorded_at > p_since`). Das Frontend lädt jetzt voll neu,
   sobald seine Punktzahl von `pointCount` abweicht, nicht nur bei zu vielen.
 - **Admin-PIN:** Änderungen verlangen mindestens 12 Zeichen, auch per
-  direktem UPDATE. Live hatte die PIN am 19.09.2026 nur 4 Zeichen (siehe
-  Offene Punkte).
+  direktem UPDATE (siehe Offene Punkte).
 - **Löschdialog:** ein Name mit `$&` oder `$$` verfälschte den Dialogtext
   (`String.replace`-Muster). Jetzt mit Replacer-Funktion.
 
@@ -1145,6 +1144,14 @@ oder einen Tunnel.
   `https://7deeda.github.io/Stadtjagt/`. Ohne `/` leitet GitHub um, und
   `/Stadtjagt` liegt außerhalb des Scopes `/Stadtjagt/`: ohne Netz startet die
   App dann nicht aus dem Cache. Das gilt auch für den QR-Code am Treffpunkt.
+- **Wenn etwas ausfällt** (SPIEL.md §31, sobald eingespielt):
+  - Handy leer, kaputt oder abgemeldet: Spielleitung, Team antippen, „Handy der Leitung verbinden“, QR-Code am neuen Handy
+    scannen. Ohne Ersatzhandy die Leitung an jemand anderen im Team geben.
+  - App oder Netz weg: Uhrzeiten auf die Notfallmappe schreiben, später mit „Zeiten ändern“ nachtragen.
+  - Verklickt (zurückgesetzt, neu ausgelost, gelöscht): Reiter Sicherung, letzten Stand davor wiederherstellen.
+  - „Zu viele Fehlversuche mit der PIN“: kommt nur bei falscher oder kurzer PIN. WLAN aus, mobile Daten an.
+  - Vor dem ersten „Los“ und nach jeder Gruppe im Reiter Sicherung eine Datei herunterladen, für den Fall, dass die
+    Datenbank selbst ausfällt.
 - Notfallmappe drucken (Reiter Stationen, „Notfallmappe“), sobald Stationen,
   Rätsel und Lösungen fest sind, spätestens am Vorabend; nach dem Auslosen
   noch einmal als PDF auf das Handy der Spielleitung sichern (dann mit Teams
@@ -1354,12 +1361,9 @@ Schlüssel am Ort; Frage, die das Herumgehen ums Objekt verlangt).
   Event durch die echte Nummer der Spielleitung ersetzen und pushen.
 - An den Koffern muss jemand von der Spielleitung stehen: alle drei haben
   denselben Code, erst der Platz-Bildschirm entscheidet, welcher Koffer dran ist.
-- **Admin-PIN:** Die Vorgabe `2026` steht in der Init-Migration im
-  öffentlichen Repo, und es gibt keine Bremse gegen Durchprobieren. **Live hat
-  die PIN am 19.09.2026 nur 4 Zeichen** (geprüft über `length(admin_pin)`,
-  nicht `2026` selbst). Vor dem Event eine lange PIN setzen (Passphrase, 12
-  und mehr Zeichen, per `admin_set_pin` oder SQL, siehe README). Seit
-  Nachtrag 20 lehnt die Datenbank kürzere ab.
+- **Admin-PIN:** Vor dem Event eine lange PIN setzen (Passphrase, 12 und mehr
+  Zeichen, Reiter Einstellungen, sobald SPIEL.md §31 live ist). Die Datenbank
+  lehnt kürzere ab.
 - **Prüfstand:** Der UI-Prüfstand liegt unter `tools/pruefstand/` (gespielte
   Datenbank `mock.js`, Fotos `shoot.py` mit Playwright, siehe README dort).
   Die PGlite-Tests der Migrationen liegen nicht im Repo; sie ließen sich bei
@@ -2405,6 +2409,13 @@ SPIEL.md §28. Zuerst die Migration `20261222120000_startgruppen.sql`, danach `p
 **Spielleitung auf dem neuen Stand (22.12.2026):** am selben Tag live gestellt, siehe SPIEL.md §29.
 
 **Feinschliff der Siegerehrung (22.12.2026):** am selben Tag live gestellt, siehe SPIEL.md §30. Am Beamer noch nicht angesehen.
+
+**Vorfälle am Eventtag (23.12.2026):** Handy neu verbinden, Bremse für die Admin-PIN, Zeiten von Hand, Sicherung. Gebaut auf
+dem Zweig `randfaelle-event`, siehe SPIEL.md §31. **Noch nicht eingespielt.** Reihenfolge: erst die Migration
+`20261223120000_vorfall.sql`, danach `python tools/schema_abzug.py`, dann die App. Direkt danach die PIN
+verlängern: erst die lange PIN schützt wirklich. Nach der Migration prüfen, ob der Zeitplan steht
+(`select jobname, schedule from cron.job`) und nach 5 Minuten läuft
+(`select status, return_message from cron.job_run_details order by start_time desc limit 5`).
 
 **Oberfläche in Bewegung, Koffer und Ziffern aus (22.12.2026):** live seit 22.12.2026 (`43b5c4a`), siehe
 SPIEL.md §27.

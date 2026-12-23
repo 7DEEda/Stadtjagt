@@ -33,6 +33,9 @@ INTERN = ["norm(text)", "dist_m(double precision,double precision,double precisi
 INTERN_W5 = ["team_eingabe(text,text,text)"]
 # Seit der Bugjagd 03.11. (nach W5): Bremse für Team-Codes, ebenso nur mit dieser Migration vorhanden
 INTERN_BJ3 = ["team_code_quelle()", "team_code_bremse(text)", "team_code_abgelehnt(text)"]
+# Seit 23.12.2026 (Vorfälle): erst mit der Migration vorhanden
+INTERN_VF = ["admin_ok(text)", "admin_abgelehnt()", "bremse_minuten(text,integer)", "bremse_zaehlen(text,text)", "sicherung_daten(boolean)",
+             "sicherung_anlegen(text,boolean,boolean,boolean)", "sicherung_takt()", "sicherung_einspielen(jsonb)"]
 
 PROBE = r"""
 do $probe$
@@ -103,7 +106,7 @@ def main() -> None:
     # ohne Argument mit Migration; "--ohne" zeigt den Stand der Datenbank ohne Migration (rot)
     migration = "" if "--ohne" in sys.argv else "\n".join(m.read_text(encoding="utf-8") for m in MIGRATION)
     assert "$mig$" not in migration and "$probe$" not in migration
-    intern = ", ".join("'" + f + "'" for f in INTERN + ([] if "--ohne" in sys.argv else INTERN_W5 + INTERN_BJ3))
+    intern = ", ".join("'" + f + "'" for f in INTERN + ([] if "--ohne" in sys.argv else INTERN_W5 + INTERN_BJ3 + INTERN_VF))
     probe = PROBE.replace("__INTERN__", intern).replace(
         "execute $mig$__MIGRATION__$mig$;", f"execute $mig${migration}$mig$;" if migration.strip() else "")
     print(f"Sende den Probelauf ({len(probe)} Zeichen) an Projekt {sql.project_ref()} ...", file=sys.stderr)

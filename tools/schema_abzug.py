@@ -234,7 +234,7 @@ def zugang(f: dict) -> str:
         return "intern"
     if not f["anon"]:
         return "nur authenticated"
-    if re.search(r"\brequire_admin\s*\(", f["src"]):
+    if re.search(r"\b(require_admin|admin_ok)\s*\(", f["src"]):
         return "nur PIN"
     return "offen"
 
@@ -282,13 +282,13 @@ zusammenpassen.
 
 Stand: {len(funktionen)} Funktionen ({summe}), {len(tabellen)} Tabellen, {len(sichten)} Sichten.
 
-- **offen**: `anon` darf aufrufen, die Funktion ruft `require_admin` nicht selbst auf
+- **offen**: `anon` darf aufrufen, die Funktion ruft `admin_ok` nicht selbst auf
   (öffentlicher Zustand, Team-Funktionen mit Team-Code oder Token)
-- **nur PIN**: `anon` darf aufrufen, der Körper ruft `require_admin` direkt auf
+- **nur PIN**: `anon` darf aufrufen, der Körper ruft `admin_ok` direkt auf
 - **intern**: weder `public`, `anon` noch `authenticated` dürfen aufrufen
 - **Trigger**: Trigger-Funktion
 
-"nur PIN" ist aus dem Funktionstext abgeleitet (direkter Aufruf von `require_admin`),
+"nur PIN" ist aus dem Funktionstext abgeleitet (direkter Aufruf von `admin_ok`),
 nicht aus einer Zusicherung der Datenbank. Eine Funktion, die die PIN über eine andere
 Hilfsfunktion prüft, steht als "offen".
 
@@ -443,6 +443,19 @@ def norm(s: str) -> str:
     return re.sub(r"\s+", " ", lf(s)).strip()
 
 
+# 20261223120000_vorfall.sql ändert rund 40 Funktionen per do-Block (PIN-Prüfung, Sicherung davor), statt sie neu
+# abzudrucken. Für den Vergleich mit der letzten Migration, die sie abdruckt, fallen genau diese Zeilen auf beiden Seiten weg.
+RE_VORFALL = re.compile(r"""perform\ require_admin\(p_pin\);
+  | if\ not\ admin_ok\(p_pin\)\ then\ (return\ admin_abgelehnt\(\);|perform\ set_config\([^;]*;\ return\ null;)\ end\ if;
+  | perform\ sicherung_anlegen\([^;]*\);
+  | update\ sicherungen\ set\ daten\ =\ daten\ -\ 'spur'[^;]*;
+  | delete\ from\ sicherung_fotos\ where[^;]*;""", re.X)
+
+
+def rumpf(s: str) -> str:
+    return re.sub(r"\s+", " ", RE_VORFALL.sub(" ", norm(s))).strip()
+
+
 def warnungen_migrationen(funktionen: list, live_tabellen: list) -> list:
     defs, namen, drops, mig_tab = migrations_funktionen()
     live = {f["name"] for f in funktionen}
@@ -461,7 +474,7 @@ def warnungen_migrationen(funktionen: list, live_tabellen: list) -> list:
         if not d:
             continue
         datei, kopf, koerper = d
-        if norm(koerper) != norm(f["src"]):
+        if rumpf(koerper) != rumpf(f["src"]):
             w.append(f"Körper weicht ab: {f['name']}({f['args']}) live gegen letzte Migration {datei}")
         sd_mig = "security definer" in kopf
         sd_live = "SECURITY DEFINER" in lf(f["def"]).split("AS $")[0]

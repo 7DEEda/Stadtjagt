@@ -120,7 +120,7 @@ with sync_playwright() as pw:
     t = pg.inner_text("#app").replace(" ", " ")
     pruef(pg.locator("[data-act=a-start]").count() == 1 and pg.locator(".akopf [data-act=a-start]").count() == 1, "ein Startknopf, oben im Kopf")
     pruef("Bereit zum Start" in t and "Gestartet wird oben" in t, "Bereit zum Start erklärt den Weg")
-    pruef(pg.evaluate(REIHEN) == 2, "acht Reiter in zwei Reihen")
+    pruef(pg.evaluate(REIHEN) == 2, "neun Reiter in zwei Reihen")
     reiter(pg, "settings")
     z = pg.evaluate("[...document.querySelectorAll('.panel h3')].map(h => h.textContent)")
     pruef(z[:3] == ["Spieldauer und Hinweis am Ende", "Hintergrund", "Testmodus"] and pg.locator("#a-dauer").count() == 1, f"Reiter Einstellungen: Spieldauer, Hintergrund, Testmodus ({z})")
@@ -137,7 +137,7 @@ with sync_playwright() as pw:
     pg.close()
     pg = neu(b, "admin-bereit", 768, 1024)
     z = pg.evaluate("(() => { const t = document.querySelector('.tabs'); return [t.querySelectorAll('button').length, t.scrollWidth, t.clientWidth]; })()")
-    pruef(z[0] == 8 and z[1] <= z[2], f"Tablet: acht Reiter passen in die Leiste ({z})")
+    pruef(z[0] == 9 and z[1] <= z[2], f"Tablet: neun Reiter passen in die Leiste ({z})")
     pg.close()
     pg = neu(b, "admin-teams", 1280, 800)
     z = pg.evaluate("""() => { const t = document.querySelector('#teamfeld').getBoundingClientRect(), m = document.querySelector('#map').getBoundingClientRect();

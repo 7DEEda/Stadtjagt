@@ -455,8 +455,9 @@ th{font:600 var(--fs-s) var(--body);color:var(--muted)}
 main.voll .tabs{gap:4px;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:none;text-shadow:none}
 main.voll .tabs button{min-height:44px;padding:0 14px;border:0;border-radius:10px}
 main.voll .tabs button[aria-selected="true"]{background:color-mix(in srgb,var(--flag) 24%,var(--card))}
-/* Tablet hochkant: alle acht Reiter in eine Zeile, sonst rutscht „Daten löschen“ aus der Leiste */
+/* Tablet hochkant: alle neun Reiter in eine Zeile, sonst rutscht „Löschen“ aus der Leiste */
 @media (max-width:1023px){main.voll .tabs{gap:2px}main.voll .tabs button{padding:0 8px;font-size:var(--fs-s)}}
+@media (max-width:840px){main.voll .tabs{gap:0}main.voll .tabs button{padding:0 7px}}
 .raster{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:16px;align-items:start;text-shadow:none}
 .areiter > .raster:first-child{margin-top:16px}
 .raster > .panel,.spalte > .panel,.spalte > .msg{margin-top:0}
@@ -642,6 +643,16 @@ a.btn{text-decoration:none;text-align:center}
 .btn.help{display:flex;align-items:center;justify-content:center;gap:9px}
 .btn.help svg{width:19px;height:19px;flex:none}
 .hilfe{margin-top:14px}
+/* Vorfälle (23.12.2026): Handy verbinden, Zeiten ändern, Sicherung */
+.qr{background:#fff;border-radius:10px;padding:8px;width:208px;min-height:208px;margin:16px auto 0}.qr svg{display:block;width:100%;height:auto}
+.code12{margin:16px 0 0;text-align:center;font:700 var(--fs-xxl)/1 var(--head);font-variant-numeric:tabular-nums;white-space:nowrap}
+.zeiten{display:grid;grid-template-columns:minmax(0,1fr) 144px;gap:8px 12px;align-items:center;margin-top:16px}
+.zeiten label{margin:0;overflow-wrap:anywhere}.zeiten input{min-width:0}
+.dialog .msg{margin-bottom:0}
+.sicher{list-style:none;margin:8px 0 0;padding:0}
+.sicher li{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.sicher li:first-child{border-top:0}.sicher li > div{flex:1;min-width:200px}.sicher .btn{margin:0}
+.hilfe .row2{flex-wrap:wrap}
 .hilfe .row2 .btn{margin-top:6px}
 .hilfe .btn.alt{background:var(--card)}   /* steht außerhalb einer Karte, sonst schimmert der Hintergrund durch */
 .hilfe .wa{width:22px;height:22px}
@@ -807,7 +818,7 @@ ul.names li{display:flex;align-items:center;gap:8px}
 /* Dialoge oben statt mittig und scrollbar: die Bildschirmtastatur verdeckt sonst die Knöpfe */
 .overlay{align-items:start;overflow:auto;padding-top:max(16px,6vh);overscroll-behavior:contain}
 .fotogross{cursor:pointer}
-input[type=date]{min-height:50px}
+input[type=date],input[type=time]{min-height:50px}
 @media (min-width:700px) and (pointer:coarse){
   .btn.sm,.link,.nav a,select.sm,.tchip,.tl-name[data-act]{min-height:48px}
   .btn.sm{margin:0 8px 8px 0}.tabs{gap:8px}.tabs button{padding:13px 14px}
@@ -943,7 +954,8 @@ function ago(ts) {
 
 // Zeitlimit je Aufruf: ohne Antwort hinge eine Anfrage draußen minutenlang, mit gesperrtem Knopf (Bugjagd 03.10.2026,
 // Fund 6). Fotos tragen einige hundert KB und dürfen länger dauern.
-const RPC_FOTO = new Set(["team_photo", "team_selfie", "admin_photo", "admin_photos"]);
+const RPC_FOTO = new Set(["team_photo", "team_selfie", "admin_photo", "admin_photos",
+  "admin_backup_now", "admin_backup_file", "admin_restore", "admin_restore_file", "admin_reset", "admin_clear_participants"]);   // Sicherungen tragen die Routen mit
 // Fehler ohne Verbindung tragen netz: true, damit die Seite die Meldung wieder abräumen kann, sobald es wieder geht
 const keineVerbindung = () => Object.assign(new Error("Keine Verbindung. Wartet kurz und tippt noch mal."), { netz: true });
 // Die Datenbank kennt die Funktion mit diesen Parametern nicht (älterer Nachtrag eingespielt, PostgREST PGRST202)
@@ -1096,6 +1108,9 @@ const wordOk = v => ["löschen", "loeschen"].includes(String(v || "").trim().toL
 const fotosWort = st => (st.photoCount || 0) === 1 ? "das Gruppenfoto" : `alle ${st.photoCount} Gruppenfotos`;
 const fotosMit = st => (st.photoCount || 0) > 0 ? ", dazu " + fotosWort(st) : "";
 const fotosVorher = st => (st.photoCount || 0) > 0 ? " Lade die Fotos vorher im Reiter Fotos herunter, wenn ihr sie behalten wollt." : "";
+// Vorfälle (23.12.2026): Zeiten, Sicherungen und „Handy verbinden“ gibt es erst mit der Migration 20261223120000
+const mitVorfall = st => st.pinKurz != null;
+const rueckweg = st => mitVorfall(st) ? " Vorher legt die App eine Sicherung an, zurück geht es im Reiter Sicherung." : "";
 const DANGER = {
   // Start: kein Löschen, aber nicht umkehrbar ohne "Fortschritt zurücksetzen", darum mit Rückfrage
   start: {
@@ -1107,7 +1122,7 @@ const DANGER = {
       // Bugjagd 03.11.2026, Fund 7: ein altes Löschdatum (Probe) löscht jedes Gruppenfoto gleich nach dem Hochladen
       + (st.selfieOn && st.photosDeleteOn && st.photosDeleteOn <= new Date().toLocaleDateString("sv")
         ? " Achtung: Das Löschdatum der Gruppenfotos ist erreicht, Fotos werden nicht gespeichert. Vorher im Reiter Fotos ein Datum nach dem Abendessen wählen." : ""),
-    keeps: "Zurück geht es nur über „Fortschritt zurücksetzen“ im Reiter Daten löschen.",
+    keeps: "Zurück geht es nur über „Fortschritt zurücksetzen“ im Reiter Löschen.",
     btn: "Spiel starten",
     async run() {
       const r = await rpc("admin_start", { p_pin: S.admin.pin });
@@ -1144,7 +1159,7 @@ const DANGER = {
     when: () => false,   // wird im Reiter Teams ausgelöst, wo auch die Größe eingestellt wird
     title: "Teams neu auslosen",
     lead: "Die bestehenden Teams werden gelöscht und alle Teilnehmenden neu verteilt, mit neuen Teamleitungen.",
-    keeps: "Teilnehmende und Stationen bleiben.",
+    keeps: st => "Teilnehmende und Stationen bleiben." + rueckweg(st),
     btn: "Neu auslosen",
     async run(c) {
       S.admin.state = await rpc("admin_draw", { p_pin: S.admin.pin, p_teams: c.p_teams ?? null, p_size: c.p_size ?? null });
@@ -1156,19 +1171,19 @@ const DANGER = {
     when: st => st.status !== "registration",
     title: "Fortschritt zurücksetzen",
     lead: st => `Check-ins, gelöste Rätsel, ${KOFFER ? "Ziffern, " : ""}Standortdaten und Routen aller Teams werden gelöscht${fotosMit(st)}. Danach steht das Spiel wieder vor dem Start.`,
-    keeps: st => "Teams, Teilnehmende und Stationen bleiben." + fotosVorher(st),
+    keeps: st => "Teams, Teilnehmende und Stationen bleiben." + rueckweg(st) + fotosVorher(st),
     btn: "Fortschritt zurücksetzen",
     async run() {
       S.admin.state = await rpc("admin_reset", { p_pin: S.admin.pin });
       S.admin.tracks = null; S.admin.syncedAt = null; S.admin.cursor = null; stopPlay();
-      return "Fortschritt gelöscht. Das Spiel steht wieder vor dem Start.";
+      return "Fortschritt gelöscht. Das Spiel steht wieder vor dem Start." + (mitVorfall(S.admin.state) ? " Verklickt? Im Reiter Sicherung geht es zurück." : "");
     }
   },
   people: {
     when: st => (st.participants || []).length > 0,
     title: "Alle Teilnehmenden löschen",
     lead: st => `Alle ${(st.participants || []).length} angemeldeten Personen und alle Teams werden gelöscht, dazu Fortschritt und Standortdaten${(st.photoCount || 0) > 0 ? " und " + fotosWort(st) : ""}. Danach ist die Anmeldung wieder offen.`,
-    keeps: st => `Stationen, Rätsel${KOFFER ? ", Ziffern" : ""} und die PIN bleiben.` + fotosVorher(st),
+    keeps: st => `Stationen, Rätsel${KOFFER ? ", Ziffern" : ""} und die PIN bleiben.` + (mitVorfall(st) ? " Eine Sicherung mit Namen und Fotos bleibt 7 Tage im Reiter Sicherung. Soll wirklich alles weg sein, lösch sie danach dort." : "") + fotosVorher(st),
     btn: "Alle Teilnehmenden löschen",
     async run() {
       S.admin.state = await rpc("admin_clear_participants", { p_pin: S.admin.pin });
@@ -1188,6 +1203,28 @@ const DANGER = {
       S.admin.state = r.state;
       return `${r.deleted} Testnamen entfernt.`;
     }
+  },
+  // Sicherung einspielen: kein Löschen, der jetzige Stand wird vorher selbst gesichert
+  restore: {
+    when: () => false, wort: false, neutral: true,
+    title: "Spielstand wiederherstellen",
+    lead: () => { const c = S.admin.confirm || {}; return `Teams, Fortschritt und Zeiten werden wieder so wie ${c.name}. Was seitdem gespielt wurde, zählt dann nicht mehr.`; },
+    keeps: "Der jetzige Stand wird vorher gesichert, du kannst also zurück. Wer seitdem dazukam, bleibt. Rätsel und PIN ändern sich nicht.",
+    btn: "Wiederherstellen",
+    async run(c) {
+      S.admin.state = c.daten ? await rpc("admin_restore_file", { p_pin: S.admin.pin, p_daten: c.daten }) : await rpc("admin_restore", { p_pin: S.admin.pin, p_id: Number(c.id) });
+      S.admin.tracks = null; S.admin.syncedAt = null; S.admin.cursor = null; S.admin.hidden = {}; stopPlay();
+      await sicherungenLaden();
+      return "Wiederhergestellt. Die Handys ziehen in den nächsten 10 Sekunden nach.";
+    }
+  },
+  backups: {
+    when: () => false,
+    title: "Alle Sicherungen löschen",
+    lead: "Alle gespeicherten Stände mit Namen, Routen und gesicherten Fotos werden gelöscht.",
+    keeps: "Das laufende Spiel bleibt, wie es ist.",
+    btn: "Sicherungen löschen",
+    async run() { S.admin.sicher = await rpc("admin_backups_delete", { p_pin: S.admin.pin }); return "Alle Sicherungen gelöscht." + (S.admin.state.status === "running" ? " Im laufenden Spiel legt die App in ein paar Minuten wieder eine an." : ""); }
   },
   fotos: {
     when: st => (st.photoCount || 0) > 0,
@@ -1276,7 +1313,7 @@ const DANGER = {
     wort: false,         // eine Person löscht man oft, da reicht die Rückfrage ohne Tippen
     title: "$NAME löschen",
     lead: "$NAME wird aus der Anmeldung entfernt.",
-    keeps: "War die Person eine Teamleitung, wird im Team eine neue ausgelost.",
+    keeps: st => "War die Person eine Teamleitung, wird im Team eine neue ausgelost." + (mitVorfall(st) ? " In den Sicherungen steht sie noch bis zu 7 Tage." : ""),
     btn: "Person löschen",
     async run(c) {
       S.admin.state = await rpc("admin_delete_participant", { p_pin: S.admin.pin, p_id: c.id });
@@ -1386,6 +1423,17 @@ function hochHTML(name) {
   return `<div class="hochhalten ${schriftAuf(farbe) === "#FFFFFF" ? "" : "hellgrund"}" style="--c:${farbe};--c-ink:${schriftAuf(farbe)}" data-act="pub-hoch-zu" role="button" aria-label="Schließen">
       <div class="riesig" aria-hidden="true">${teamEmoji(name)}</div><b>Team ${esc(name)}</b><small>Tippen zum Schließen</small></div>`;
 }
+// Anmeldung auf diesem Handy verloren oder neues Handy: Code der Spielleitung (connect_phone), auch als QR-Link #/handy/<code>
+const handyZeile = frage => `<p class="small" style="text-align:center;margin:12px 0 0">${frage}<br><a class="link" style="display:inline-flex;align-items:center" href="#/handy">Code von der Spielleitung eingeben</a></p>`;
+function viewHandy() {
+  const wer = LS.getItem("sj.token") && S.myName;
+  return brand() + `<div class="panel"><h2>Handy verbinden</h2>
+    <p class="muted">Du bist schon angemeldet, aber auf einem anderen Handy oder in einem anderen Browser? Die Spielleitung gibt dir einen Code, dann geht es hier weiter.</p>
+    <div style="margin-top:12px"><label for="hcode">Code, 12 Ziffern</label><input id="hcode" inputmode="numeric" autocomplete="off" maxlength="18" enterkeyhint="go" placeholder="1234 5678 9012" value="${esc(S.handyCode ? codeZeigen(S.handyCode) : "")}"></div>
+    ${wer ? `<div class="msg info">Dieses Handy gehört gerade zu ${esc(wer)}. Danach gehört es zu der Person, für die der Code ist.</div>` : ""}
+    <button class="btn" data-act="h-verbinden" data-wait="Wird verbunden …" ${S.busy ? "disabled" : ""}>Dieses Handy verbinden</button>${msgBox()}</div>`
+    + helpBtn("Stadtjagd: Ich brauche einen Code, um mein Handy zu verbinden. Mein Name: ") + nav();
+}
 function viewPublic() {
   const p = S.pub;
   if (!p) return brand() + ladenHTML() + nav();
@@ -1405,6 +1453,7 @@ function viewPublic() {
       : `<div class="panel"><h2>Mitmachen</h2><p class="muted">Trag deinen Namen ein. Die Teams werden später zufällig ausgelost.</p>
          <div style="margin-top:12px"><label for="pname">Vor- und Nachname</label><input id="pname" autocomplete="name" autocapitalize="words" enterkeyhint="send"></div>
          <button class="btn" data-act="pub-reg" data-wait="Wird angemeldet …" ${S.busy ? "disabled" : ""}>Anmelden</button>${msgBox("anm")}${fotoHinweis}${zaehler}</div>`;
+    if (!S.myName) out += handyZeile("Schon angemeldet, aber auf einem anderen Handy?");
     out += helpBtn("Stadtjagd: Ich komme bei der Anmeldung nicht weiter.");
     return out + nav();
   }
@@ -1462,6 +1511,7 @@ function viewPublic() {
   } else out += `<p style="text-align:center;margin:8px 0 0"><button class="link" data-act="pub-suche">${eigenBekannt ? "Anderes Team nachschauen" : "Anderen Namen suchen"}</button></p>`;
   // Nach dem Auslosen ist die Selbstanmeldung zu (sonst ließe sich mit erfundenen Namen bei
   // fremden Teams mitlesen). Nachzügler melden sich bei der Spielleitung, die trägt sie nach.
+  if (!vorbei && !(S.mit && S.mit.team)) out += handyZeile("Dein Team steht fest, aber dieses Handy zeigt es nicht?");
   if (!S.myName && !t && !vorbei) {
     const hilfe = helpBtn("Stadtjagd: Ich bin noch nicht angemeldet. Mein Name: ");
     out += `<div class="panel"><h3>Noch nicht angemeldet?</h3>
@@ -1801,7 +1851,7 @@ function viewTeam() {
         <p class="muted">Eingeben kann nur die Teamleitung, auf ihrem eigenen Handy. Station und Rätsel siehst du auf der Anmeldeseite mit.</p>
         <button class="btn alt" data-act="t-ohne-code" data-wait="Wird geprüft …">Noch einmal prüfen</button>`;
     return brand() + `<div class="panel">${warum}${msgBox()}
-      <a class="btn" href="#/public">Zur Anmeldeseite</a></div>
+      <a class="btn" href="#/public">Zur Anmeldeseite</a></div>${tok ? "" : handyZeile("Du leitest ein Team, aber auf einem anderen Handy?")}
       ${S.team.codeFeld ? `<div class="panel"><h3>Mit Team-Code eingeben</h3>
         <p class="small muted">Nur für die Spielleitung, wenn das Handy einer Teamleitung ausfällt. Den Code zeigt die Teamliste im Reiter Karte und Teams, wenn du das Team antippst.${S.admin.pin ? "" : ' Eingeben geht nur mit der <span class="nw">Admin-PIN</span>.'}</p>
         <div style="margin-top:12px"><label for="tcode">Team-Code</label><input id="tcode" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="FUCHS-123456"></div>
@@ -2627,6 +2677,8 @@ function teamZeile(t, i, st) {
       ${gruppen && t.startedAt && st.status === "running" && !t.solved && !t.checkedInAt ? `<button class="btn sm alt" data-act="a-los-zurueck" data-id="${t.id}" data-ort="t:${t.id}">Start zurücknehmen</button>` : ""}
       ${t.leaderAkku && t.leaderAkku.akku != null ? `<p class="small">Akku der Teamleitung: <b class="nw">${t.leaderAkku.akku}\u00a0%</b>${t.leaderAkku.laedt ? ", lädt" : ""}</p>` : ""}
       <p class="small">Code <b class="nw">${esc(t.code)}</b></p>
+      ${!mitVorfall(st) ? "" : `<div class="wahl" style="margin:0">${t.leaderId ? `<button class="btn sm alt" data-act="a-handy" data-id="${t.leaderId}" data-ort="t:${t.id}">Handy der Leitung verbinden</button>` : ""}
+        ${st.status === "running" || st.status === "finished" ? `<button class="btn sm alt" data-act="a-zeiten" data-id="${t.id}">Zeiten ändern</button>` : ""}</div>`}
       </div>`;
   return `<li class="row ${p ? "p-" + p.stufe : ""} ${sel ? "sel" : ""}" data-row="${t.id}">
     <div class="row-top"><button class="row-main" data-act="a-sel" data-id="${t.id}" aria-expanded="${sel}">
@@ -2670,7 +2722,7 @@ function problemKnopfHTML(st) {
 // "Teamleitung") oder ein Dialog offen ist, bleibt alles stehen; false heißt: nichts angefasst.
 function teamlisteNachziehen() {
   const st = S.admin.state;
-  if (!st || ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName) || S.admin.confirm || S.gross) return false;
+  if (!st || ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName) || S.admin.confirm || S.admin.fenster || S.gross) return false;
   const tf = $("#teamfeld");
   if (tf) { const y = tf.scrollTop; tf.innerHTML = teamlisteHTML(st); tf.scrollTop = y; }
   const k = $("[data-act=a-probleme]");
@@ -2702,6 +2754,57 @@ function zuletztZeichnen() {
     : `<p class="small muted">Noch nichts passiert.</p>`}`;
 }
 /* ---------- Spielleitung ---------- */
+/* ---------- Vorfälle am Eventtag (23.12.2026, SPIEL.md §31) ---------- */
+// S.admin.fenster: { art: "handy", id, name, code, giltBis } oder { art: "zeiten", id }
+const codeZeigen = c => String(c).replace(/(\d{4})(?=\d)/g, "$1\u00a0");   // 1234 5678 9012
+let qrLaedt = null;   // vendor/qrcode.js (MIT) erst beim ersten Gebrauch
+const qrLaden = () => window.qrcode ? Promise.resolve() : qrLaedt = qrLaedt || new Promise((ok, nein) => {
+  const s = document.createElement("script"); s.src = "vendor/qrcode.js"; s.onload = ok; s.onerror = () => { qrLaedt = null; s.remove(); nein(); }; document.head.appendChild(s); });
+function qrHTML(text) { const q = window.qrcode(0, "M"); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }
+const handyLink = code => location.origin + location.pathname + "#/handy/" + code;
+// Eingelöst? Kommt mit dem 10-s-Abruf (codeBenutzt) und ändert nur diese Zeile, nicht das ganze Fenster
+function handyStand() {
+  const F = S.admin.fenster, el = $("#handystand"); if (!el || !F || F.art !== "handy") return;
+  const p = ((S.admin.state || {}).participants || []).find(x => x.id === F.id), da = !!(p && p.codeBenutzt), aus = !da && new Date(F.giltBis).getTime() < Date.now();
+  el.className = "msg " + (da ? "ok" : aus ? "err" : "info");
+  el.textContent = da ? `Verbunden. ${F.name} ist auf dem neuen Handy dabei.` : aus ? "Der Code ist abgelaufen. Schließen und einen neuen holen." : `Wartet auf das Handy. Der Code gilt einmal, bis ${uhrzeit(F.giltBis)}.`;
+}
+function fensterHTML(st) {
+  const F = S.admin.fenster; if (!F) return "";
+  const rahmen = (titel, inhalt) => `<div class="overlay"><div class="dialog neutral" role="dialog" aria-modal="true" aria-labelledby="fent"><h2 id="fent">${esc(titel)}</h2>${inhalt}</div></div>`;
+  if (F.art === "handy") return rahmen(`Handy für ${F.name}`, `
+      <p class="small" style="margin-top:8px">Mit dem neuen Handy den QR-Code scannen. Oder am Telefon durchgeben: Seite der Stadtjagd öffnen, unten „Code von der Spielleitung eingeben“ antippen.</p>
+      ${window.qrcode ? `<div class="qr" role="img" aria-label="QR-Code zum Verbinden">${qrHTML(handyLink(F.code))}</div>` : ""}
+      <p class="code12">${codeZeigen(F.code)}</p>
+      <div id="handystand" class="msg info" role="status"></div>
+      <p class="keeps">Das bisherige Handy von ${esc(F.name)} ist danach abgemeldet.</p>
+      <div class="row"><button class="btn" data-act="a-fenster-zu">Fertig</button></div>`);
+  const t = (st.teams || []).find(x => x.id === F.id); if (!t) return "";
+  const zeit = ts => ts ? new Date(ts).toTimeString().slice(0, 5) : "", fertig = t.solvedAt || {};
+  const feld = (id, name, ts) => `<label for="${id}">${esc(name)}</label><input id="${id}" type="time" value="${zeit(ts)}" data-alt="${zeit(ts)}" data-enter="none">`;
+  return rahmen(`Zeiten von Team ${t.name}`, `
+      <p class="small" style="margin-top:8px">Uhrzeiten von der Notfallmappe eintragen oder berichtigen. Leer heißt: noch nicht geschafft. ${mitGruppen(st) ? "Für die Wertung zählen der Start und die letzte Station." : "Der Start gilt für alle Teams."}</p>
+      <div class="zeiten">${feld("z-0", "Start", t.startedAt)}${aktiv(st).map(s => feld("z-" + s.position, `${s.position}. ${s.name}`, fertig[s.position])).join("")}</div>
+      ${msgBox("zeiten")}
+      <p class="keeps">Vorher wird der Stand gesichert.</p>
+      <div class="row"><button class="btn alt" data-act="a-fenster-zu">Abbrechen</button><button class="btn" data-act="a-zeiten-ok" data-wait="Wird gespeichert …" data-ort="zeiten">Speichern</button></div>`);
+}
+async function sicherungenLaden() { S.admin.sicher = await rpc("admin_backups", { p_pin: S.admin.pin }); }
+const standWort = { registration: "Anmeldung offen", drawn: "vor dem Start", running: "Spiel läuft", finished: "Spiel beendet" };
+function sicherungHTML(st) {
+  const B = S.admin.sicher, liste = (B && B.liste) || [], zeigen = S.admin.sicherAlle ? liste : liste.slice(0, 8);
+  const zeile = b => `<li><div><b class="nw">${datumZeit(b.at)}</b>, ${esc(b.grund)}<br><span class="small muted">${standWort[b.status] || ""}, ${b.geloest} ${b.geloest === 1 ? "Station" : "Stationen"} gelöst, ${b.teams} Teams, ${b.personen} Personen</span></div>
+      <button class="btn sm alt" data-act="a-sicher-zurueck" data-id="${b.id}" data-name="am ${datumZeit(b.at)}">Wiederherstellen</button></li>`;
+  return `<div class="raster gleich"><div class="panel"><h3>Spielstand sichern</h3>
+      <p class="small muted">Im laufenden Spiel sichert die App alle 5 Minuten von selbst. Dazu vor jedem Auslosen, Zurücksetzen und Löschen. Nach 7 Tagen verschwinden die Stände.</p>
+      <button class="btn" data-act="a-sichern" data-wait="Wird gesichert …" data-ort="sicher">Jetzt sichern</button>
+      <button class="btn alt" data-act="a-sicher-datei" data-wait="Datei wird gebaut …" data-ort="sicher">Als Datei herunterladen</button>${msgBox("sicher")}
+      <p class="small muted" style="margin-top:12px">Die Datei enthält alle Namen und die Zugänge der Handys, aber keine Fotos. Nicht weitergeben.</p></div>
+    <div class="panel"><h3>Stände</h3>${!B ? `<p class="small muted">Wird geladen …</p>` : liste.length ? `<ol class="sicher">${zeigen.map(zeile).join("")}</ol>` : `<p class="small muted">Noch keine Sicherung da.</p>`}
+      ${liste.length > zeigen.length ? `<button class="btn sm alt" data-act="a-sicher-alle">Alle ${liste.length} zeigen</button>` : ""}
+      <button class="btn alt" data-act="a-sicher-wahl">Aus Datei wiederherstellen</button><input id="sdatei" type="file" accept=".json,application/json" hidden>
+      ${liste.length ? `<button class="btn warnrand" data-act="a-danger" data-key="backups">Alle Sicherungen löschen</button>` : ""}</div></div>`;
+}
 /* ---------- Notfallmappe (Ausfallsicherheit, Abschnitt 5) ---------- */
 // Alles auf einem Blatt, falls Datenbank oder App ausfallen: Stationen mit Lösungen, Koffer-Code, Teams mit Codes.
 // Entsteht nur hier im Browser aus admin_state, nie als Datei im (öffentlichen) Repo. Braucht nur den Stand im
@@ -2783,10 +2886,12 @@ function viewAdmin() {
   const missing = (st.stations || []).filter(s => s.lat == null || s.lng == null);
   if (missing.length) out += `<div class="msg err">Ohne Koordinaten kann dort niemand einchecken. Betroffen: Station ${missing.map(s => s.position).join(", ")}.</div>`;
 
+  if (st.pinKurz && A.tab !== "settings") out += `<div class="msg err">Die Admin-PIN ist zu kurz und lässt sich erraten. <button class="link" style="color:inherit;margin:0" data-act="a-tab" data-tab="settings">Neue PIN setzen</button></div>`;
+
   const laeuft = st.status === "running" || st.status === "finished";
   if (A.tab === "teams" && laeuft) A.tab = "live";   // alter gemerkter Zustand: Auslosen gibt es im Spiel nicht mehr
   const tabs = [["live", "Karte und Teams"], ["zeit", "Zeitachse"], ...(laeuft ? [] : [["teams", "Auslosen"]]),
-    ["people", "Teilnehmende"], ["stations", "Stationen"], ["fotos", "Fotos"], ["settings", "Einstellungen"], ["danger", "Daten löschen"]];
+    ["people", "Teilnehmende"], ["stations", "Stationen"], ["fotos", "Fotos"], ["settings", "Einstellungen"], ...(mitVorfall(st) ? [["sicherung", "Sicherung"]] : []), ["danger", "Löschen"]];
   out += `<div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${A.tab === k}" data-act="a-tab" data-tab="${k}"${k === "danger" ? ' class="loesch"' : ""}>${l}</button>`).join("")}</div>`;
 
   const inhaltAb = out.length;
@@ -2859,6 +2964,7 @@ function viewAdmin() {
     // Löschen steht nicht neben jedem Namen, sondern erscheint nach dem Antippen: 96 Kreuze luden zum Fehlgriff ein
     const person = p => `<li class="${A.person === p.id ? "offen" : ""}" data-such="${esc((p.name + " " + (p.teamName || "")).toLowerCase())}" ${treffer(p) ? "" : "hidden"}>
         <button class="pers" id="ps-${esc(p.id)}" data-act="a-person" data-id="${esc(p.id)}" aria-expanded="${A.person === p.id}">${esc(p.name)}${leitungen.has(p.id) ? " <small>Leitung</small>" : ""}</button>
+        ${A.person === p.id && mitVorfall(st) ? `<button class="btn sm alt" data-act="a-handy" data-id="${esc(p.id)}" aria-label="Handy von ${esc(p.name)} verbinden">Handy</button>` : ""}
         ${A.person === p.id ? `<button class="btn sm warnrand" data-act="a-danger" data-key="person" data-id="${esc(p.id)}" data-name="${esc(p.name)}" aria-label="${esc(p.name)} löschen">Löschen</button>` : ""}</li>`;
     const gruppen = (st.teams || []).map((t, i) => ({ t, i, wer: leute.filter(p => p.teamId === t.id) })).filter(g => g.wer.length), ohne = leute.filter(p => !(st.teams || []).some(t => t.id === p.teamId));
     const namen = gruppen.length ? `<div class="leute-raster">${gruppen.map(g => `<section class="tgr" style="--tc:${teamColor(g.i)}"><h4><i>${teamEmoji(g.t.name)}</i>${esc(g.t.name)}<span>${g.wer.length}</span></h4><ul class="names personen">${g.wer.map(person).join("")}</ul></section>`).join("")}
@@ -2866,7 +2972,7 @@ function viewAdmin() {
       : leute.length ? `<ul class="names personen flach">${leute.map(person).join("")}</ul>` : `<p class="muted" style="margin-top:16px">Noch niemand angemeldet.</p>`;
     const liste = `<div class="panel"><div class="kopfzahl"><span class="count">${leute.length}</span> <span class="muted">angemeldet</span></div>
       ${leute.length ? `<div style="margin-top:12px"><input id="asuche" type="search" enterkeyhint="search" placeholder="Name oder Team suchen" autocomplete="off" data-enter="none" aria-label="Name oder Team suchen" value="${esc(A.suche || "")}"></div>
-      <p class="small muted" style="margin-top:8px">Zum Löschen die Person antippen.</p>` : ""}
+      <p class="small muted" style="margin-top:8px">${mitVorfall(st) ? "Person antippen, um ihr ein neues Handy zu verbinden oder sie zu löschen." : "Zum Löschen die Person antippen."}</p>` : ""}
       ${namen}<p class="muted niemand">Niemand gefunden.</p></div>`;
     const eintragen = `<div class="panel"><h3>${st.status === "registration" ? "Person eintragen" : "Nachzügler eintragen"}</h3>
       ${st.status === "registration" ? "" : `<p class="small muted">Jede neue Person kommt ins gerade kleinste Team.</p>`}
@@ -2918,8 +3024,14 @@ function viewAdmin() {
       ${st.testStation ? `<p class="small ${st.status === "running" && !st.testMode ? "" : "muted"}">Alle Teams spielen dann nur die Teststation: im laufenden Spiel
       sehen sie ihre echte Station nicht mehr${KOFFER ? ", und nach einem Platz im Testlauf führt nur „Fortschritt zurücksetzen“ zurück (löscht den ganzen Fortschritt)" : ""}.
       Hat ein Team Probleme mit GPS, lieber „Freischalten“ im Reiter Karte und Teams.</p>` : ""}
-      <button class="btn ${st.testMode ? "warn" : "alt"}" data-act="a-test" data-on="${st.testMode ? "0" : "1"}" data-ort="test">${st.testMode ? "Testmodus ausschalten" : "Testmodus einschalten"}</button>${msgBox("test")}</div></div></div>`;
+      <button class="btn ${st.testMode ? "warn" : "alt"}" data-act="a-test" data-on="${st.testMode ? "0" : "1"}" data-ort="test">${st.testMode ? "Testmodus ausschalten" : "Testmodus einschalten"}</button>${msgBox("test")}</div>
+      ${!mitVorfall(st) ? "" : `<div class="panel ${st.pinKurz ? "danger" : ""}"><h3>Admin-PIN</h3>
+      <p class="small muted">Mindestens 12 Zeichen, am besten drei oder vier Wörter. Alle anderen Geräte der Spielleitung brauchen danach die neue PIN. Schreib sie auf, die App zeigt sie nicht mehr an.</p>
+      <div style="margin-top:12px"><label for="pinneu">Neue PIN</label><input id="pinneu" type="password" autocomplete="new-password" data-enter="none"></div>
+      <div style="margin-top:12px"><label for="pinneu2">Noch einmal</label><input id="pinneu2" type="password" autocomplete="new-password"></div>
+      <button class="btn alt" data-act="a-pin" data-wait="Wird gespeichert …" data-ort="pin">PIN ändern</button>${msgBox("pin")}</div>`}</div></div>`;
   }
+  if (A.tab === "sicherung") out += sicherungHTML(st);
   if (A.tab === "fotos") {
     const fotos = A.fotos || [];
     out += `<div class="raster gleich"><div class="panel"><div class="bar"><h3>Gruppenselfie an jeder Station</h3><span class="chip ${st.selfieOn ? "live" : ""}">${st.selfieOn ? "an" : "aus"}</span></div>
@@ -2960,7 +3072,7 @@ function viewAdmin() {
       <dl class="bestand">${zahlen.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl></div>`;
     const offen = Object.keys(DANGER).filter(k => DANGER[k].when(st)), wert = x => esc(typeof x === "function" ? x(st) : x);
     out += offen.length
-      ? `<p style="margin-top:16px">Gelöschtes lässt sich nicht zurückholen, es gibt keine Sicherung. Jede Aktion hier fragt zweimal nach.</p>
+      ? `<p style="margin-top:16px">${mitVorfall(st) ? "Fortschritt, Teams und Personen lassen sich 7 Tage lang im Reiter Sicherung zurückholen. Gelöschte Standortdaten und Fotos sind endgültig weg." : "Gelöschtes lässt sich nicht zurückholen, es gibt keine Sicherung."} Jede Aktion hier fragt zweimal nach.</p>
         <div class="panel danger">${offen.map(k => `<div class="loeschzeile"><div><h3>${wert(DANGER[k].title)}</h3>
           <p class="small">${wert(DANGER[k].lead)}</p>
           <p class="small muted">${wert(DANGER[k].keeps)}</p></div>
@@ -2991,7 +3103,7 @@ function viewAdmin() {
         <button class="btn ${D.neutral ? "" : "warn"}" id="dlgok" data-act="a-dlg-ok" data-wait="Einen Moment …" data-ort="dlg" ${brauchtWort(A.confirm.key) ? "disabled" : ""}>${esc(D.btn)}</button>
       </div></div></div>`;
   }
-  return out + nav();
+  return out + fensterHTML(st) + nav();
 }
 
 // Vermerk "Kompass falsch" aus der Position des Teams. Nach Laufrichtung zeigt der Pfeil nur im Testmodus; sonst folgt er
@@ -3341,10 +3453,29 @@ const ACT = {
       S.msg = { type: "err", text: e.message, ort: "anm" }; return;
     }
     S.myName = r.name; LS.setItem("sj.name", r.name); S.msg = null;
+    LS.removeItem("sj.token.alt");
     LS.setItem("sj.token", r.token || tok);   // damit dieses Handy später mitlesen kann
     // nach dem Auslosen kommt das Team gleich mit: große Karte sofort zeigen
     if (r.team) { S.lookup = r.team; S.lookupName = r.name; S.lookupEigen = true; S.autoLook = true; }
     await refresh();
+  },
+  async "h-verbinden"() {
+    // Schlüssel wie bei der Anmeldung selbst erzeugen und bis zur Antwort merken: eine Wiederholung schickt denselben
+    let tok = SS.getItem("sj.handy.neu");
+    if (!/^[0-9a-f]{64}$/.test(tok || "")) { tok = neuerSchluessel(); SS.setItem("sj.handy.neu", tok); }
+    let r;
+    try { r = await rpc("connect_phone", { p_code: val("hcode"), p_token: tok }); }
+    catch (e) { S.msg = { type: "err", text: ohneFunktion(e) ? "Das geht gerade noch nicht. Sprich die Spielleitung an." : e.message }; return; }
+    SS.removeItem("sj.handy.neu");
+    ["sj.code", "sj.hand", "sj.notweg", "sj.token.alt"].forEach(k => LS.removeItem(k)); standVergessen();
+    LS.setItem("sj.token", tok); LS.setItem("sj.name", r.name);
+    Object.assign(S, { myName: r.name, handyCode: null, mit: null, lookup: null, lookupName: null, lookupEigen: false, autoLook: false,
+      nameGeprueft: true, letzteAnzahl: null, leitungWar: false, rolleNeuBis: 0, sucheOffen: false, msg: null });
+    Object.assign(S.team, { code: null, state: null, tab: "weg", codeFeld: false });
+    ansichtSetzen("public");
+    kurzZeigen(`Verbunden. Hallo ${vorname(r.name)}!`);
+    await refresh();
+    return false;
   },
   "pub-suche"() { S.sucheOffen = true; },
   // Wer über die Suche sein Team gefunden hat, kann es sich merken: dann steht es auch nach dem Neuladen da
@@ -3585,7 +3716,8 @@ const ACT = {
   "a-tab"(d) {
     // Die Zeitachse gilt nur in ihrem Reiter: sonst spielt sie auf der Live-Karte weiter (Review 15.10.2026, Befund 4)
     if (S.admin.tab === "zeit" && d.tab !== "zeit") { stopPlay(); S.admin.cursor = null; }
-    S.admin.tab = d.tab; S.admin.edit = null; S.admin.full = false; S.msg = null; if (d.tab === "fotos") fotosLaden(); },
+    S.admin.tab = d.tab; S.admin.edit = null; S.admin.full = false; S.msg = null; if (d.tab === "fotos") fotosLaden();
+    if (d.tab === "sicherung") sicherungenLaden().then(() => { if (S.admin.tab === "sicherung" && !S.admin.confirm) render(); }).catch(() => { }); },
   // Vollbild steht im Zustand und wird mitgezeichnet, sonst geht es beim nächsten Neuzeichnen verloren
   "a-full"() {
     S.admin.full = !S.admin.full;
@@ -3643,6 +3775,49 @@ const ACT = {
     A.losUm = Date.now();
     const t = (A.state.teams || []).find(x => x.id === d.id) || {};
     S.msg = { type: "ok", text: `Team ${t.name} ist um ${uhrzeit(t.startedAt)} gestartet. Verklickt? Team antippen, dann „Start zurücknehmen“.` };
+  },
+  async "a-handy"(d) {
+    const r = await rpc("admin_phone_code", { p_pin: S.admin.pin, p_participant: d.id });
+    await qrLaden().catch(() => { });   // ohne QR-Code bleibt der Code zum Abtippen
+    const p = (S.admin.state.participants || []).find(x => x.id === r.id); if (p) p.codeBenutzt = false;
+    S.admin.fenster = { art: "handy", id: r.id, name: r.name, code: r.code, giltBis: r.giltBis }; S.msg = null;
+  },
+  "a-zeiten"(d) { S.admin.fenster = { art: "zeiten", id: d.id }; S.msg = null; },
+  "a-fenster-zu"() { S.admin.fenster = null; S.msg = null; },
+  async "a-zeiten-ok"() {
+    const A = S.admin, st = A.state, t = (st.teams || []).find(x => x.id === A.fenster.id), felder = [...document.querySelectorAll(".zeiten input")];
+    // Nur Geändertes geht raus: die übrigen Zeiten behalten ihre Sekunden. Der Tag kommt vom Start
+    const neu = {}; let start = null;
+    for (const f of felder) {
+      if (f.value === f.dataset.alt) continue;
+      const nr = f.id.slice(2);
+      if (!f.value) { S.msg = { type: "err", ort: "zeiten", text: "Eine eingetragene Zeit lässt sich ändern, aber nicht löschen. Zurück geht es im Reiter Sicherung." }; return; }
+      const [h, m] = f.value.split(":").map(Number), tag = new Date((t && (t.solvedAt || {})[nr]) || (t && t.startedAt) || st.startedAt || Date.now());
+      tag.setHours(h, m, 0, 0);
+      if (nr === "0") start = tag.toISOString(); else neu[nr] = tag.toISOString();
+    }
+    if (!start && !Object.keys(neu).length) { A.fenster = null; return; }
+    A.state = await rpc("admin_set_times", { p_pin: A.pin, p_team: A.fenster.id, p_start: start, p_solved: neu });
+    A.tracks = null; A.syncedAt = null;
+    S.msg = { type: "ok", ort: "t:" + A.fenster.id, text: "Zeiten gespeichert." }; A.fenster = null;
+  },
+  async "a-sichern"() { S.admin.sicher = await rpc("admin_backup_now", { p_pin: S.admin.pin }); S.msg = { type: "ok", ort: "sicher", text: "Gesichert." }; },
+  "a-sicher-alle"() { S.admin.sicherAlle = true; },
+  async "a-sicher-datei"() {
+    const d = await rpc("admin_backup_file", { p_pin: S.admin.pin }), a = document.createElement("a"), j = new Date(), name = `stadtjagd-sicherung-${j.toLocaleDateString("sv")}-${j.toTimeString().slice(0, 5).replace(":", "")}.json`;
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(d)], { type: "application/json" })); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    S.msg = { type: "ok", ort: "sicher", text: `Heruntergeladen: ${name}` };
+  },
+  "a-sicher-wahl"() { $("#sdatei").click(); return false; },
+  "a-sicher-zurueck"(d) { S.admin.confirm = { key: "restore", id: d.id, name: d.name }; S.msg = null; },
+  async "a-pin"() {
+    const neu = val("pinneu"), fehl = text => { S.msg = { type: "err", ort: "pin", text }; };
+    if (neu.length < 12) return fehl("Die neue PIN braucht mindestens 12 Zeichen.");
+    if (neu !== val("pinneu2")) return fehl("Die beiden Eingaben sind verschieden.");
+    S.admin.state = await rpc("admin_set_pin", { p_pin: S.admin.pin, p_new: neu });
+    S.admin.pin = neu; SS.setItem("sj.pin", neu);
+    S.msg = { type: "ok", ort: "pin", text: "Die neue PIN gilt ab sofort." };
   },
   async "a-los-zurueck"(d) {
     S.admin.state = await rpc("admin_team_start_zurueck", { p_pin: S.admin.pin, p_team: d.id });
@@ -4415,8 +4590,31 @@ async function akkuMelden(sofort) {
   if (!(sofort && geaendert) && Date.now() - akkuGemeldet.at < 30000) return;
   akkuMeldet = true;
   try { await memberStateRufen(tok); akkuGemeldet = { at: Date.now(), stufe: akkuStufe(), laedt: AKKU.laedt }; }
-  catch { /* Funkloch oder fremdes Gerät: der nächste Takt versucht es noch einmal */ }
+  catch (e) {
+    // Diese Person hat inzwischen ein anderes Handy verbunden: hier nicht weiter so tun, als gäbe es die Leitung ein
+    if (String(e.message).includes("Unbekanntes Gerät")) await rolleWechseln("mitglied", null, "Dieses Handy ist nicht mehr angemeldet");
+    /* sonst Funkloch: der nächste Takt versucht es noch einmal */ }
   finally { akkuMeldet = false; }
+}
+// Kennt der Server den Schlüssel nicht mehr (etwa nach „Alle löschen“), bleibt er 7 Tage geparkt: spielt die
+// Spielleitung eine Sicherung ein, ist das Handy von selbst wieder dabei.
+function schluesselParken() {
+  const tok = LS.getItem("sj.token");
+  if (tok) LS.setItem("sj.token.alt", JSON.stringify({ tok, name: S.myName, bis: Date.now() + 7 * 86400000 }));
+  LS.removeItem("sj.token"); S.altGefragt = Date.now();
+}
+async function schluesselZurueck() {
+  if (LS.getItem("sj.token") || Date.now() - (S.altGefragt || 0) < 20000) return;
+  let a = null; try { a = JSON.parse(LS.getItem("sj.token.alt") || "null"); } catch { /* defekt: weg damit */ }
+  if (!a) return;
+  if (!(a.bis > Date.now())) { LS.removeItem("sj.token.alt"); return; }
+  S.altGefragt = Date.now();
+  try {
+    const r = await rpc("member_state", { p_token: a.tok });
+    if (LS.getItem("sj.token")) return;   // inzwischen neu angemeldet
+    LS.setItem("sj.token", a.tok); LS.removeItem("sj.token.alt"); namenUebernehmen(r.name); S.nameGeprueft = true;
+    if (S.lookupName !== r.name) { S.lookup = null; S.lookupName = null; S.autoLook = false; }
+  } catch { /* weiter unbekannt, oder Funkloch */ }
 }
 // Mitlesen: Stand des eigenen Teams über den Geräte-Schlüssel aus der Anmeldung (S.mit)
 async function mitlesen() {
@@ -4430,13 +4628,16 @@ async function mitlesen() {
     if (vorher && vorher !== phaseKey(S.mit)) S.mitNeuBis = Date.now() + 2500;
   } catch (e) {
     // Nur ein ungültiger Schlüssel beendet das Mitlesen; im Funkloch bleibt der letzte Stand stehen
-    if (String(e.message).includes("Unbekanntes Gerät")) { LS.removeItem("sj.token"); S.mit = null; LS.removeItem("sj.letzter.mit"); }
+    if (String(e.message).includes("Unbekanntes Gerät")) { schluesselParken(); S.mit = null; LS.removeItem("sj.letzter.mit"); }
   }
 }
 // Alte Mitlese-Links (#/mit/<schlüssel>) gibt es nicht mehr: auf die öffentliche Ansicht umleiten, den Schlüssel
 // nicht merken. Den früher gemerkten Schlüssel sj.mit beim Start löschen.
 function mitLinkPruefen() {
   LS.removeItem("sj.mit");
+  // QR-Code der Spielleitung: den Code merken und aus der Adresse nehmen (Verlauf, Lesezeichen)
+  const h = location.hash.match(/^#\/handy\/(\d{12})$/);
+  if (h) { history.replaceState(null, "", location.pathname + location.search + "#/handy"); S.view = "handy"; S.handyCode = h[1]; return true; }
   if (!/^#\/mit\//i.test(location.hash)) return false;
   history.replaceState(null, "", location.pathname + location.search + "#/public");
   S.view = "public"; S.mit = null;
@@ -4474,7 +4675,8 @@ async function nameNochDa() {
     if (!String(e.message).includes("Unbekanntes Gerät")) return false;   // Funkloch: beim nächsten Mal
   }
   // Name oder Schlüssel gibt es nicht mehr (etwa nach "Alle löschen"): zurück zur Anmeldung
-  S.myName = null; LS.removeItem("sj.name"); LS.removeItem("sj.token"); S.mit = null; standVergessen();
+  schluesselParken();
+  S.myName = null; LS.removeItem("sj.name"); S.mit = null; standVergessen();
   if (S.lookupEigen) { S.lookup = null; S.lookupName = null; S.hoch = false; }
   return true;
 }
@@ -4565,12 +4767,12 @@ async function leitungOhneCode() {
     const r = await rpc("leader_code", { p_token: tok });
     S.team.code = r.code; LS.setItem("sj.code", r.code); LS.removeItem("sj.hand"); LS.removeItem("sj.notweg");   // der Kopf zeigt dann Team und Code
     S.leitungWar = true;
-    S.team.ohneNetz = false; netzOk();
+    S.team.ohneNetz = S.team.unbekannt = false; netzOk();
     return true;
   } catch (e) {
     // Funkloch: als Meldung zeigen und im 10-s-Takt neu fragen, statt zu behaupten, das Handy leite kein Team
     // (Bugjagd 03.10.2026, Fund 5). Keine Leitung oder unbekanntes Gerät: der Grund steht auf der Seite.
-    S.team.ohneNetz = !!e.netz;
+    S.team.ohneNetz = !!e.netz; S.team.unbekannt = String(e.message).includes("Unbekanntes Gerät");
     if (e.netz) { S.msg = { type: "err", kind: "netz", text: e.message }; S.team.ohneGrund = e.message; return false; }
     netzOk();
     S.team.ohneGrund = /keine Teamleitung|kein Team\b/.test(String(e.message)) ? "Du leitest gerade kein Team."
@@ -4622,7 +4824,7 @@ const pinWeg = () => { S.admin.pin = null; SS.removeItem("sj.pin"); kartenSicht 
 async function refresh() {
   if (imRueckblick()) return rueckblickZeigen();   // keine Abfrage, kein gpsWiederStarten(), kein wachHaltenPruefen()
   try {
-    if (S.view === "public") { S.pub = await rpc("public_state", {}); netzOk(); await nameNochDa(); teamNachziehen(); await eigenesTeam(); await mitlesen(); await rolleNachziehen(); }
+    if (S.view === "public") { S.pub = await rpc("public_state", {}); netzOk(); await schluesselZurueck(); await nameNochDa(); teamNachziehen(); await eigenesTeam(); await mitlesen(); await rolleNachziehen(); }
     if (S.view === "team" && !S.team.code) await leitungOhneCode();
     if (S.view === "team" && S.team.code) { const s = await rpc("team_state", { p_code: S.team.code }); netzOk(); teamStandSetzen(s); await leitungNochDa(S.team.state); await ranglisteHolen(); }
     if (S.view === "admin" && S.admin.pin) { S.admin.state = await rpc("admin_state", { p_pin: S.admin.pin }); S.admin.stateAt = Date.now(); netzOk(); }
@@ -4728,7 +4930,7 @@ function rueckblickZeigen() {
 }
 // Welche Eingabe gehört wozu: ändert sich dieser Schlüssel, ist es ein anderes Feld (nächste Station,
 // anderer Reiter) und das Getippte darf nicht mitwandern
-const feldKontext = () => S.view + "|" + (S.view === "team" ? phaseKey(S.team.state) : S.view === "public" ? phaseKey(S.mit) + (S.pub && S.pub.status) : S.admin.tab + (S.admin.edit || "") + (S.admin.confirm ? S.admin.confirm.key : ""));
+const feldKontext = () => S.view + "|" + (S.view === "team" ? phaseKey(S.team.state) : S.view === "public" ? phaseKey(S.mit) + (S.pub && S.pub.status) : S.admin.tab + (S.admin.edit || "") + (S.admin.confirm ? S.admin.confirm.key : "") + (S.admin.fenster ? S.admin.fenster.art + S.admin.fenster.id : ""));
 function render() {
   if (imRueckblick()) return rueckblickZeigen();
   const app = $("#app");
@@ -4738,13 +4940,13 @@ function render() {
   const fokus = document.activeElement && app.contains(document.activeElement) ? document.activeElement : null;
   const fokusId = fokus && fokus.id, auswahl = fokus && typeof fokus.selectionStart === "number" ? [fokus.selectionStart, fokus.selectionEnd] : null;
   if (!S.felderFrisch && S.feldKontext === kontext)
-    app.querySelectorAll("input[id]:not([type=range]):not([type=password]), textarea[id], select[id]:not([data-chg])").forEach(el => { getippt[el.id] = el.value; });
+    app.querySelectorAll("input[id]:not([type=range]):not([type=file]):not([type=password]), #pinneu, #pinneu2, textarea[id], select[id]:not([data-chg])").forEach(el => { getippt[el.id] = el.value; });
   S.felderFrisch = false;
   app.className = S.view === "admin" && S.admin.pin ? "voll" : "";
   const stand = S.view === "admin" ? S.admin.state : S.view === "team" ? S.team.state : S.pub;
   if (stand && stand.background) hintergrundSetzen(stand.background);
   // Liegt ein Dialog oder die Hochhalten-Ansicht darüber, scrollt die Seite dahinter nicht mit
-  document.body.classList.toggle("fest", !!(S.admin.confirm || S.hoch || S.admin.full || S.gross || S.team.uebergabe));
+  document.body.classList.toggle("fest", !!(S.admin.confirm || S.admin.fenster || S.hoch || S.admin.full || S.gross || S.team.uebergabe));
   // Der Inhalt der Hülle scrollt selbst und entsteht mit jedem Neuzeichnen neu: Stand merken, im selben Tab zurücksetzen
   const inh = $("#inhalt");
   // Teamliste der Spielleitung: Scrollstand merken, sonst springt sie alle 10 s nach oben
@@ -4753,7 +4955,7 @@ function render() {
   // gezeichnet = Tab, der gerade im DOM steht (nach einem Tabwechsel ist S.team.tab schon der neue)
   S.team.scroll = inh ? inh.scrollTop : 0; S.team.scrollTab = S.team.gezeichnet;
   document.body.classList.remove("spiel");
-  app.innerHTML = S.view === "team" ? viewTeam()
+  app.innerHTML = S.view === "handy" ? viewHandy() : S.view === "team" ? viewTeam()
       : S.view === "admin" ? viewAdmin() : viewPublic();
   // Die Hülle ist so hoch wie der Bildschirm: ein mitgebrachter Fensterscroll würde Kopf und Tabs verschieben
   if (document.body.classList.contains("spiel") && (window.scrollY || document.documentElement.scrollTop)) window.scrollTo(0, 0);
@@ -4773,7 +4975,7 @@ function render() {
   app.insertAdjacentHTML("beforeend", fotoGrossHTML() + kalFensterHTML() + kurzHTML());
   // Gibt es das Übergabe-Fenster nicht mehr (Ansicht gewechselt, Leitung weg), darf es nicht als offen gelten
   if (S.team.uebergabe && !$(".ueber .blatt #tabgeben")) { S.team.uebergabe = null; S.team.wahl = null; }
-  document.body.classList.toggle("fest", !!(S.admin.confirm || S.hoch || S.admin.full || S.gross || S.team.uebergabe || $("#kal")));
+  document.body.classList.toggle("fest", !!(S.admin.confirm || S.admin.fenster || S.hoch || S.admin.full || S.gross || S.team.uebergabe || $("#kal")));
   S.feldKontext = feldKontext();
   if (S.feldKontext === kontext) {
     Object.keys(getippt).forEach(id => { const el = document.getElementById(id); if (!el || el.disabled || getippt[id] === "") return;
@@ -4799,6 +5001,7 @@ function render() {
   }
   if (S.view === "team" || (S.view === "public" && S.mit)) liveUpdate();
   if (S.admin.confirm) ($("#dlgword") || $("#dlgok"))?.focus();
+  handyStand();
   if (S.view === "admin" && S.admin.tab === "teams") drawPreview();
   querPruefen();
   if (S.view === "admin" && S.admin.tab === "stations" && S.admin.edit) stationsKarte();
@@ -5059,7 +5262,14 @@ document.addEventListener("click", async e => {
     render();
   }
 });
-document.addEventListener("change", e => {
+document.addEventListener("change", async e => {
+  if (e.target.id === "sdatei" && e.target.files[0]) {
+    const f = e.target.files[0]; let d = null;
+    try { d = JSON.parse(await f.text()); } catch { /* keine JSON-Datei */ }
+    if (d && d.projekt === "stadtjagd") { S.admin.confirm = { key: "restore", daten: d, name: `am ${datumZeit(d.erstellt)}, aus der Datei` }; S.msg = null; }
+    else S.msg = { type: "err", ort: "sicher", text: "Das ist keine Sicherung der Stadtjagd." };
+    return render();
+  }
   if (e.target.id === "dmode") drawPreview();
 });
 document.addEventListener("keydown", e => {
@@ -5069,6 +5279,7 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape" && S.gps.kal) { kalEnde(false); render(); return; }
   // wie "Abbrechen": das Getippte im Formular dahinter kommt zurück (Bugjagd 07.11.2026, Fund 5)
   if (e.key === "Escape" && S.admin.confirm) { ACT["a-dlg-cancel"](); render(); return; }
+  if (e.key === "Escape" && S.admin.fenster) { S.admin.fenster = null; S.msg = null; render(); return; }
   if (e.key === "Escape" && S.admin.full) { S.admin.full = false; render(); return; }
   if (e.key !== "Enter" || e.target.tagName !== "INPUT") return;
   if (e.target.id === "dlgword") { const ok = $("#dlgok"); if (ok && !ok.disabled) ok.click(); return; }
@@ -5117,20 +5328,21 @@ setInterval(() => {
   if (S.view === "admin" && S.admin.pin) {
     taktAbruf("admin", () => rpc("admin_state", { p_pin: S.admin.pin }), s => {
       S.admin.state = s; S.admin.stateAt = Date.now();   // für "Daten vom" in der Notfallmappe
-      const netzWeg = netzOk();
+      const netzWeg = netzOk(); handyStand();
       if (S.admin.tab === "fotos" && (s.photoCount || 0) !== (S.admin.fotos || []).length) fotosLaden();
       if (S.admin.tab === "live" || S.admin.tab === "zeit") {
         syncTracks().then(() => { if (S.admin.tab === "live") { drawMap(false); zuletztZeichnen(); } else renderTimeline(); }).catch(() => { });
         // Karte und Zeitachse ziehen sich selbst nach; Teamliste und Zähler gezielt, ohne die Karte neu zu bauen
-        if (netzWeg && !busyTyping) render(); else teamlisteNachziehen();
+        if (netzWeg && !busyTyping && !S.admin.fenster) render(); else teamlisteNachziehen();
       }
-      else if (!busyTyping && !S.admin.edit && !S.admin.confirm && !S.gross) render();
+      else if (!busyTyping && !S.admin.edit && !S.admin.confirm && !S.admin.fenster && !S.gross) render();
     }).catch(e => { if (String(e.message).includes("Falsche PIN")) { pinWeg(); S.msg = { type: "err", text: e.message }; render(); } });
     return;
   }
   if (busyTyping) return;
   // Teamleitung ohne Code, die letzte Frage ging im Funkloch verloren: neu fragen, bis eine Antwort kommt (Fund 5)
-  if (S.view === "team" && !S.team.code && S.team.ohneNetz) leitungOhneCode().then(ok => ok ? refresh() : render());
+  // Unbekanntes Gerät: ebenso, nach dem Einspielen einer Sicherung ist es wieder bekannt
+  if (S.view === "team" && !S.team.code && (S.team.ohneNetz || S.team.unbekannt)) leitungOhneCode().then(ok => ok ? refresh() : render());
   // Beim Hochhalten und mit offenem Hilfe-Blatt nicht neu zeichnen: beides würde jedes Mal neu einblenden und
   // flackern. Die Daten kommen trotzdem, beim Schließen ist alles aktuell (Review 15.10.2026, Befund 5).
   // Hat sich das Team geändert (neu ausgelost, Leitung gewechselt), trotzdem neu zeichnen.
@@ -5148,6 +5360,7 @@ setInterval(() => {
   if (S.view === "public") taktAbruf("pub", () => rpc("public_state", {}), async s => {
     S.pub = s;
     const netzWeg = netzOk();
+    await schluesselZurueck();
     const neu = (await nameNochDa()) | teamNachziehen();
     await eigenesTeam();
     await mitlesen();
@@ -5163,7 +5376,10 @@ let fingerSeit = 0;
 let querSeit = 0, querTimer = 0;
 function querPruefen() {
   const quer = matchMedia("(orientation: landscape) and (max-height: 500px) and (pointer: coarse)").matches;
-  const egal = S.view === "admin" || imRueckblick() || S.gps.kal || S.hoch || S.gross;
+  // Android mit offener Tastatur: der Platz ist breiter als hoch und gilt als Querformat, obwohl das Handy hochkant steht
+  // (Randfälle 23.12.2026). Der Hinweis lag dann über dem Antwortfeld. Beim Tippen nie, und nie, wenn das Gerät hochkant meldet.
+  const hochkant = /^portrait/.test(screen.orientation?.type || "") || ["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName);
+  const egal = hochkant || S.view === "admin" || imRueckblick() || S.gps.kal || S.hoch || S.gross;
   const el = $("#quer"); if (!el) return;
   if (!quer || egal) { querSeit = 0; clearTimeout(querTimer); el.hidden = true; return; }
   if (!querSeit) { querSeit = Date.now(); clearTimeout(querTimer); querTimer = setTimeout(querPruefen, 520); return; }
