@@ -215,4 +215,28 @@ ok((await rpc("check_in", { p_code: wolf.code, p_lat: 50.1, p_lng: 14.4, p_acc: 
 await A("admin_set_pin", { p_new: "eine-neue-lange-pin" });
 ok(await Atext("admin_state") === "Falsche PIN." && (await rpc("admin_state", { p_pin: "eine-neue-lange-pin" })).status, "PIN gewechselt");
 
+console.log("## 6 Jedes DELETE und UPDATE hat ein WHERE");
+// Supabase lädt für die App pg-safeupdate, PGlite kennt es nicht: ohne WHERE auf oberster Ebene bricht die Funktion live ab.
+const ohneWhere = koerper => {
+  const s = koerper.replace(/--[^\n]*|\/\*[\s\S]*?\*\//g, " ").replace(/'(?:[^']|'')*'/g, "''"), treffer = [];
+  for (const m of s.matchAll(/\bdelete\s+from\s|(?<!\bdo\s+)\bupdate\s+(?:only\s+)?[\w.]+(?:\s+(?:as\s+)?(?!set\b)\w+)?\s+set\b/gi)) {
+    let tiefe = 0, i = m.index, oben = "";
+    for (; i < s.length && tiefe >= 0 && !(s[i] === ";" && tiefe === 0); i++) {
+      if (s[i] === "(") tiefe++; else if (s[i] === ")") tiefe--; else if (tiefe === 0) oben += s[i];
+    }
+    if (!/\bwhere\b/i.test(oben)) treffer.push(s.slice(m.index, i).replace(/\s+/g, " ").trim().slice(0, 90));
+  }
+  return treffer;
+};
+ok(ohneWhere("delete from a; update b set x = (select 1 from c where true); update b x set y = 1").length === 3 && !ohneWhere("delete from a where true; insert into b values (1) on conflict (i) do update set x = 1; update b q set x = 1 from c where q.i = c.i").length, "die Prüfung selbst greift");
+const alle = await q("select proname, prosrc from pg_proc where pronamespace = 'public'::regnamespace and prokind = 'f'");
+ok(alle.length >= 89, "alle Funktionen gelesen", alle.length);
+for (const f of alle) for (const s of ohneWhere(f.prosrc)) ok(false, f.proname + ": " + s);
+ok(!alle.some(f => /\bexecute\s+(format|'|\w)/i.test(f.prosrc.replace(/--[^\n]*/g, ""))), "kein zusammengesetztes SQL, das die Prüfung nicht sieht", alle.filter(f => /\bexecute\s+(format|'|\w)/i.test(f.prosrc.replace(/--[^\n]*/g, ""))).map(f => f.proname));
+// neue PIN zieht alle Freigaben der Notweg-Tablets zurück
+await db.exec("insert into notweg_schluessel (token, team_id, gilt_bis) select 'probe-freigabe', id, now() + interval '1 hour' from teams limit 1");
+ok(await eins("select count(*)::int from notweg_schluessel") > 0, "Freigabe angelegt");
+await rpc("admin_set_pin", { p_pin: "eine-neue-lange-pin", p_new: "noch-eine-lange-pin" });
+ok(await eins("select count(*)::int from notweg_schluessel") === 0, "neue PIN zieht jede Notweg-Freigabe zurück");
+
 console.log(`${gut} ok, ${fehler.length} FEHLT`); process.exit(fehler.length ? 1 : 0);

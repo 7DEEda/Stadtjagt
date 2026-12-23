@@ -309,6 +309,7 @@ mit dem Team-Code.
   mitten im Spiel Einblick in ein fremdes Team.
 - Supabase lädt `pg-safeupdate`: **jedes** `UPDATE`/`DELETE` braucht ein
   `WHERE` (für alle Zeilen `where true`), auch in Funktionen.
+  PGlite kennt die Regel nicht, darum liest `vorfall_db.mjs` (Teil 6) alle Funktionen danach durch.
 
 Bewusst akzeptiert oder offen:
 - GPS lässt sich mit Entwicklerwerkzeugen fälschen.

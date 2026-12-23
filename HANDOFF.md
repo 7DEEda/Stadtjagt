@@ -2415,6 +2415,8 @@ SPIEL.md §31. Eingespielt am 24.12.2026 (`20261223120000_vorfall.sql`), Schema-
 Zeitplan läuft: `pg_cron` ist eingeschaltet, die erste Sicherung kam nach einer Minute von selbst. Nachsehen mit
 `select status, return_message from cron.job_run_details order by start_time desc limit 5`. Vor dem
 Event im Reiter Einstellungen eine eigene lange PIN setzen (siehe Offene Punkte).
+Nachgezogen am selben Tag: `20261224090000_pin_aendern.sql`, vorher brach das Ändern der PIN über die App ab (`DELETE` ohne
+`WHERE`). `vorfall_db.mjs` prüft seitdem alle Funktionen darauf.
 
 **Oberfläche in Bewegung, Koffer und Ziffern aus (22.12.2026):** live seit 22.12.2026 (`43b5c4a`), siehe
 SPIEL.md §27.
