@@ -8,7 +8,7 @@ CREATE OR REPLACE FUNCTION public.admin_resume(p_pin text)
  SET search_path TO 'public'
 AS $function$
 begin
-  perform require_admin(p_pin);
+  if not admin_ok(p_pin) then return admin_abgelehnt(); end if;
   if (select status from game_state where id = 1) <> 'finished' then
     raise exception 'Fortsetzen geht nur, wenn das Spiel beendet ist.' using errcode='P0001';
   end if;

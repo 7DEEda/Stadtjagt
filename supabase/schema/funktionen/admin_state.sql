@@ -8,7 +8,8 @@ CREATE OR REPLACE FUNCTION public.admin_state(p_pin text)
  SET search_path TO 'public'
 AS $function$
 begin
-  perform require_admin(p_pin);
+  if not admin_ok(p_pin) then return admin_abgelehnt(); end if;
+  perform sicherung_takt();   -- Vorfälle 23.12.: im Spiel alle 5 Minuten eine Sicherung
   delete from station_photos where (select photos_delete_on from game_state where id = 1) <= current_date;
   return (select json_build_object(
     'background', g.background, 'status', g.status, 'startedAt', g.started_at, 'finishedAt', g.finished_at,
@@ -16,6 +17,7 @@ begin
     'endsAt', (select max(team_startzeit(t.id)) from teams t) + make_interval(mins => g.duration_min),   -- Startgruppen: bis das letzte Team fertig sein muss
     'startGroups', g.start_groups, 'startGapMin', g.start_gap_min, 'startPlanBase', startplan_basis(),
     'caseHint', g.case_hint,
+    'pinKurz', length(g.admin_pin) < 12, 'sicherungAt', (select max(erstellt) from sicherungen),
     'winnerTeamId', g.winner_team_id,
     'prizeCount', g.prize_count,
     'testMode', g.test_mode,
@@ -25,7 +27,8 @@ begin
     'participants', coalesce((select json_agg(to_json(x)) from (
         select p.id, p.name, p.team_id as "teamId",
                (select t.name from teams t where t.id = p.team_id) as "teamName",
-               (p.token is not null) as "hatHandy"
+               (p.token is not null) as "hatHandy", 
+               (select bool_or(c.benutzt is not null) from handy_codes c where c.participant_id = p.id) as "codeBenutzt"
         from participants p order by p.name) x), '[]'::json),
     'stations', coalesce((select json_agg(to_json(s2)) from (
         select s.id, s.position, s.name, s.lat, s.lng, s.radius_m as "radiusM",
@@ -67,6 +70,9 @@ begin
              left join progress pr on pr.station_id = s.id and pr.team_id = t.id
              where pr.solved_at is null order by s.position limit 1) as "checkedInAt",
           (select max(pr.solved_at) from progress pr join stations s on s.id = pr.station_id where pr.team_id = t.id) as "lastSolvedAt",
+          -- Vorfälle 23.12.: jede Lösungszeit, für "Zeiten ändern"
+          coalesce((select json_object_agg(s.position, pr.solved_at) from progress pr join stations s on s.id = pr.station_id
+             where pr.team_id = t.id and pr.solved_at is not null), '{}'::json) as "solvedAt",
           (select max(greatest(coalesce(pr.solved_at, to_timestamp(0)),
                                coalesce(pr.checked_in_at, to_timestamp(0))))
              from progress pr where pr.team_id = t.id) as "lastActivity",

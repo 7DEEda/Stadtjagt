@@ -10,7 +10,7 @@ AS $function$
 declare v_name text := btrim(regexp_replace(coalesce(p_name,''), '\s+', ' ', 'g'));
         v_team uuid;
 begin
-  perform require_admin(p_pin);
+  if not admin_ok(p_pin) then return admin_abgelehnt(); end if;
   if length(v_name) < 2 or length(v_name) > 60 then
     raise exception 'Bitte einen Namen mit 2 bis 60 Zeichen eingeben.' using errcode='P0001';
   end if;

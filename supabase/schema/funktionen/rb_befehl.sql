@@ -9,7 +9,7 @@ CREATE OR REPLACE FUNCTION public.rb_befehl(p_pin text, p_befehl text)
 AS $function$
 declare r rueckblick_steuerung;
 begin
-  perform require_admin(p_pin);
+  if not admin_ok(p_pin) then return admin_abgelehnt(); end if;
   if p_befehl is null or p_befehl not in ('weiter', 'zurueck', 'pause', 'schwarz', 'start', 'ende') then
     raise exception 'Unbekannter Befehl.' using errcode = 'P0001';
   end if;

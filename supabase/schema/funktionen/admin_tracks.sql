@@ -8,7 +8,7 @@ CREATE OR REPLACE FUNCTION public.admin_tracks(p_pin text, p_since timestamp wit
  SET search_path TO 'public'
 AS $function$
 begin
-  perform require_admin(p_pin);
+  if not admin_ok(p_pin) then return admin_abgelehnt(); end if;
   return (select json_build_object(
     'now', now(),
     'status', g.status,

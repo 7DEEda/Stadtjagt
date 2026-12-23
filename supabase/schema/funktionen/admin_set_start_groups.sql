@@ -9,7 +9,7 @@ CREATE OR REPLACE FUNCTION public.admin_set_start_groups(p_pin text, p_groups in
 AS $function$
 declare g game_state;
 begin
-  perform require_admin(p_pin);
+  if not admin_ok(p_pin) then return admin_abgelehnt(); end if;
   select * into g from game_state where id = 1 for update;
   if p_groups is null or p_groups not between 1 and 6 then
     raise exception 'Es gehen 1 bis 6 Startgruppen.' using errcode='P0001';

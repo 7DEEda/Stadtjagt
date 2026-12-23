@@ -8,7 +8,7 @@ CREATE OR REPLACE FUNCTION public.admin_photos(p_pin text)
  SET search_path TO 'public'
 AS $function$
 begin
-  perform require_admin(p_pin);
+  if not admin_ok(p_pin) then return admin_abgelehnt(); end if;
   return coalesce((select json_agg(to_json(x)) from (
     select t.id as "teamId", t.name as "teamName", s.position, s.name as "stationName", s.route, ph.taken_at as "takenAt"
     from station_photos ph join teams t on t.id = ph.team_id join stations_alle s on s.id = ph.station_id

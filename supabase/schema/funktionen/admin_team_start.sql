@@ -9,7 +9,7 @@ CREATE OR REPLACE FUNCTION public.admin_team_start(p_pin text, p_team uuid)
 AS $function$
 declare g game_state;
 begin
-  perform require_admin(p_pin);
+  if not admin_ok(p_pin) then return admin_abgelehnt(); end if;
   select * into g from game_state where id = 1 for share;
   if g.status <> 'running' then
     raise exception 'Erst „Spiel starten“, dann die Teams losschicken.' using errcode='P0001';

@@ -9,7 +9,7 @@ CREATE OR REPLACE FUNCTION public.rb_poll(p_pin text, p_seit bigint)
 AS $function$
 declare r rueckblick_steuerung;
 begin
-  perform require_admin(p_pin);
+  if not admin_ok(p_pin) then return admin_abgelehnt(); end if;
   select * into r from rueckblick_steuerung where id = 1;
   if not found then return null; end if;
   if p_seit is null or r.nr < p_seit then return json_build_object('nr', r.nr, 'befehl', null); end if;

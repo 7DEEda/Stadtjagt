@@ -8,7 +8,8 @@ CREATE OR REPLACE FUNCTION public.admin_delete_participant(p_pin text, p_id uuid
  SET search_path TO 'public'
 AS $function$
 begin
-  perform require_admin(p_pin);
+  if not admin_ok(p_pin) then return admin_abgelehnt(); end if;
+  perform sicherung_anlegen('vor dem Löschen einer Person', false, false);
   update teams set leader_participant_id = null where leader_participant_id = p_id;
   delete from participants where id = p_id;
   update teams t set leader_participant_id = (

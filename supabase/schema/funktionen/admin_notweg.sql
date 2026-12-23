@@ -9,7 +9,7 @@ CREATE OR REPLACE FUNCTION public.admin_notweg(p_pin text, p_code text)
 AS $function$
 declare t teams; v_token text; v_bis timestamptz := now() + interval '12 hours';
 begin
-  perform require_admin(p_pin);
+  if not admin_ok(p_pin) then return admin_abgelehnt(); end if;
   t := team_by_code(p_code);
   delete from notweg_schluessel where gilt_bis < now();
   v_token := 'nw-' || replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '');

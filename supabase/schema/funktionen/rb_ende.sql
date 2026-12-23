@@ -8,7 +8,7 @@ CREATE OR REPLACE FUNCTION public.rb_ende(p_pin text)
  SET search_path TO 'public'
 AS $function$
 begin
-  perform require_admin(p_pin);
+  if not admin_ok(p_pin) then return admin_abgelehnt(); end if;
   update rueckblick_steuerung set status = null, status_um = null, befehl = null, befehl_um = null, handy_um = null
     where id = 1;
   return json_build_object('ok', true);

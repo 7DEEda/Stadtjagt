@@ -9,7 +9,7 @@ CREATE OR REPLACE FUNCTION public.rb_status_holen(p_pin text)
 AS $function$
 declare r rueckblick_steuerung;
 begin
-  perform require_admin(p_pin);
+  if not admin_ok(p_pin) then return admin_abgelehnt(); end if;
   insert into rueckblick_steuerung (id) values (1) on conflict (id) do nothing;
   update rueckblick_steuerung set handy_um = clock_timestamp() where id = 1 returning * into r;
   return json_build_object('status', r.status,

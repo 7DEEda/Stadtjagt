@@ -9,7 +9,7 @@ CREATE OR REPLACE FUNCTION public.rb_status_setzen(p_pin text, p_status jsonb)
 AS $function$
 declare r rueckblick_steuerung;
 begin
-  perform require_admin(p_pin);
+  if not admin_ok(p_pin) then return admin_abgelehnt(); end if;
   if p_status is null or jsonb_typeof(p_status) <> 'object' then
     raise exception 'Der Status fehlt.' using errcode = 'P0001';
   end if;

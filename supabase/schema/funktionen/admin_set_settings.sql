@@ -8,7 +8,7 @@ CREATE OR REPLACE FUNCTION public.admin_set_settings(p_pin text, p_duration_min 
  SET search_path TO 'public'
 AS $function$
 begin
-  perform require_admin(p_pin);
+  if not admin_ok(p_pin) then return admin_abgelehnt(); end if;
   if p_duration_min is null or p_duration_min < 10 or p_duration_min > 720 then
     raise exception 'Die Spieldauer muss zwischen 10 und 720 Minuten liegen.' using errcode='P0001';
   end if;

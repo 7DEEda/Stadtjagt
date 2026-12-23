@@ -4,6 +4,7 @@ create table public.team_code_fehlversuche (
   quelle text not null,
   seit timestamp with time zone default now() not null,
   anzahl integer default 0 not null,
+  falsche text[] default '{}'::text[] not null,
   constraint team_code_fehlversuche_pkey PRIMARY KEY (quelle)
 );
 

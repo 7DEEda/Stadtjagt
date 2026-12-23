@@ -6,9 +6,11 @@ CREATE OR REPLACE FUNCTION public.admin_clear_participants(p_pin text)
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'public'
+ SET statement_timeout TO '30s'
 AS $function$
 begin
-  perform require_admin(p_pin);
+  if not admin_ok(p_pin) then return admin_abgelehnt(); end if;
+  perform sicherung_anlegen('vor dem Löschen aller Personen', false, true, true);
   -- Reihenfolge: erst was an Teams hängt, dann die Teams, dann die Personen
   delete from progress where true;
   delete from team_positions where true;

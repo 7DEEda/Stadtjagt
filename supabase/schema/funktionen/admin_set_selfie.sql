@@ -9,7 +9,7 @@ CREATE OR REPLACE FUNCTION public.admin_set_selfie(p_pin text, p_on boolean, p_d
 AS $function$
 declare v_heute date := (now() at time zone 'Europe/Prague')::date;
 begin
-  perform require_admin(p_pin);
+  if not admin_ok(p_pin) then return admin_abgelehnt(); end if;
   -- Audit 25.10.: ein Löschdatum heute (oder früher) löschte beim nächsten Abruf alle Fotos. Heute zählt nach
   -- Prager Zeit, wie das Datumsfeld im Browser; gelöscht wird weiter in team_state/admin_state mit current_date
   -- (UTC), also am gewählten Tag ab 1 Uhr (Winterzeit) bzw. 2 Uhr (Sommerzeit), nie früher. Dasselbe Datum wie

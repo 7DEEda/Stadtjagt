@@ -8,7 +8,7 @@ CREATE OR REPLACE FUNCTION public.admin_set_start(p_pin text, p_route text, p_na
  SET search_path TO 'public'
 AS $function$
 begin
-  perform require_admin(p_pin);
+  if not admin_ok(p_pin) then return admin_abgelehnt(); end if;
   if p_route not in ('echt', 'test') then
     raise exception 'Unbekannte Route.' using errcode = 'P0001';
   end if;

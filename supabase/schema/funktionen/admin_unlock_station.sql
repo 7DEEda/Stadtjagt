@@ -9,7 +9,7 @@ CREATE OR REPLACE FUNCTION public.admin_unlock_station(p_pin text, p_team uuid, 
 AS $function$
 declare cur stations;
 begin
-  perform require_admin(p_pin);
+  if not admin_ok(p_pin) then return admin_abgelehnt(); end if;
   perform 1 from teams where id = p_team for update;
   if (select status from game_state where id = 1) = 'running' and team_startzeit(p_team) is null then   -- Startgruppen
     raise exception 'Dieses Team ist noch nicht gestartet.' using errcode='P0001';

@@ -9,7 +9,8 @@ CREATE OR REPLACE FUNCTION public.admin_delete_test_participants(p_pin text)
 AS $function$
 declare v_n int;
 begin
-  perform require_admin(p_pin);
+  if not admin_ok(p_pin) then return admin_abgelehnt(); end if;
+  perform sicherung_anlegen('vor dem Entfernen der Testdaten');
   update teams t set leader_participant_id = null
     where leader_participant_id in (select id from participants where name like '%(Test)');
   delete from participants where name like '%(Test)';

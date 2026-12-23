@@ -8,7 +8,7 @@ CREATE OR REPLACE FUNCTION public.admin_set_background(p_pin text, p_background 
  SET search_path TO 'public'
 AS $function$
 begin
-  perform require_admin(p_pin);
+  if not admin_ok(p_pin) then return admin_abgelehnt(); end if;
   if p_background not in ('klassisch', 'a', 'b', 'c') then
     raise exception 'Unbekannter Hintergrund.' using errcode='P0001';
   end if;

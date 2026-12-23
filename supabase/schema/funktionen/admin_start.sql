@@ -10,7 +10,7 @@ AS $function$
 declare v_missing text; g game_state; v_warn text[] := array[]::text[];
         v_heute date := (now() at time zone 'Europe/Prague')::date;
 begin
-  perform require_admin(p_pin);
+  if not admin_ok(p_pin) then return admin_abgelehnt(); end if;
   select * into g from game_state where id = 1;
   if g.status <> 'drawn' then
     raise exception 'Starten geht nur, wenn Teams ausgelost sind und das Spiel noch nicht läuft.'

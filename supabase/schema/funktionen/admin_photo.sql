@@ -8,7 +8,7 @@ CREATE OR REPLACE FUNCTION public.admin_photo(p_pin text, p_team uuid, p_positio
  SET search_path TO 'public'
 AS $function$
 begin
-  perform require_admin(p_pin);
+  if not admin_ok(p_pin) then return admin_abgelehnt(); end if;
   return json_build_object('data', (select encode(case when p_full then ph.photo else ph.thumb end, 'base64')
           from station_photos ph join stations_alle s on s.id = ph.station_id and s.route = coalesce(p_route, 'echt')
           where ph.team_id = p_team and s.position = p_position));

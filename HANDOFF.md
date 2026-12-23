@@ -1144,7 +1144,7 @@ oder einen Tunnel.
   `https://7deeda.github.io/Stadtjagt/`. Ohne `/` leitet GitHub um, und
   `/Stadtjagt` liegt außerhalb des Scopes `/Stadtjagt/`: ohne Netz startet die
   App dann nicht aus dem Cache. Das gilt auch für den QR-Code am Treffpunkt.
-- **Wenn etwas ausfällt** (SPIEL.md §31, sobald eingespielt):
+- **Wenn etwas ausfällt** (SPIEL.md §31):
   - Handy leer, kaputt oder abgemeldet: Spielleitung, Team antippen, „Handy der Leitung verbinden“, QR-Code am neuen Handy
     scannen. Ohne Ersatzhandy die Leitung an jemand anderen im Team geben.
   - App oder Netz weg: Uhrzeiten auf die Notfallmappe schreiben, später mit „Zeiten ändern“ nachtragen.
@@ -1362,7 +1362,7 @@ Schlüssel am Ort; Frage, die das Herumgehen ums Objekt verlangt).
 - An den Koffern muss jemand von der Spielleitung stehen: alle drei haben
   denselben Code, erst der Platz-Bildschirm entscheidet, welcher Koffer dran ist.
 - **Admin-PIN:** Vor dem Event eine lange PIN setzen (Passphrase, 12 und mehr
-  Zeichen, Reiter Einstellungen, sobald SPIEL.md §31 live ist). Die Datenbank
+  Zeichen, Reiter Einstellungen, SPIEL.md §31). Die Datenbank
   lehnt kürzere ab.
 - **Prüfstand:** Der UI-Prüfstand liegt unter `tools/pruefstand/` (gespielte
   Datenbank `mock.js`, Fotos `shoot.py` mit Playwright, siehe README dort).
@@ -2410,12 +2410,11 @@ SPIEL.md §28. Zuerst die Migration `20261222120000_startgruppen.sql`, danach `p
 
 **Feinschliff der Siegerehrung (22.12.2026):** am selben Tag live gestellt, siehe SPIEL.md §30. Am Beamer noch nicht angesehen.
 
-**Vorfälle am Eventtag (23.12.2026):** Handy neu verbinden, Bremse für die Admin-PIN, Zeiten von Hand, Sicherung. Gebaut auf
-dem Zweig `randfaelle-event`, siehe SPIEL.md §31. **Noch nicht eingespielt.** Reihenfolge: erst die Migration
-`20261223120000_vorfall.sql`, danach `python tools/schema_abzug.py`, dann die App. Direkt danach die PIN
-verlängern: erst die lange PIN schützt wirklich. Nach der Migration prüfen, ob der Zeitplan steht
-(`select jobname, schedule from cron.job`) und nach 5 Minuten läuft
-(`select status, return_message from cron.job_run_details order by start_time desc limit 5`).
+**Vorfälle am Eventtag (23.12.2026):** Handy neu verbinden, Bremse für die Admin-PIN, Zeiten von Hand, Sicherung, siehe
+SPIEL.md §31. Eingespielt am 24.12.2026 (`20261223120000_vorfall.sql`), Schema-Abzug vom selben Tag, danach die App. Der
+Zeitplan läuft: `pg_cron` ist eingeschaltet, die erste Sicherung kam nach einer Minute von selbst. Nachsehen mit
+`select status, return_message from cron.job_run_details order by start_time desc limit 5`. Vor dem
+Event im Reiter Einstellungen eine eigene lange PIN setzen (siehe Offene Punkte).
 
 **Oberfläche in Bewegung, Koffer und Ziffern aus (22.12.2026):** live seit 22.12.2026 (`43b5c4a`), siehe
 SPIEL.md §27.

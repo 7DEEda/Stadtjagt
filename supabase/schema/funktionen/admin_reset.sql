@@ -6,10 +6,12 @@ CREATE OR REPLACE FUNCTION public.admin_reset(p_pin text)
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'public'
+ SET statement_timeout TO '30s'
 AS $function$
 declare v_status text;
 begin
-  perform require_admin(p_pin);
+  if not admin_ok(p_pin) then return admin_abgelehnt(); end if;
+  perform sicherung_anlegen('vor dem Zurücksetzen', false, true, true);
   select status into v_status from game_state where id = 1 for update;
   if v_status = 'registration' then
     raise exception 'Vor dem Auslosen gibt es nichts zurückzusetzen.' using errcode='P0001';

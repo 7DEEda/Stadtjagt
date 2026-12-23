@@ -8,7 +8,7 @@ CREATE OR REPLACE FUNCTION public.admin_set_pin(p_pin text, p_new text)
  SET search_path TO 'public'
 AS $function$
 begin
-  perform require_admin(p_pin);
+  if not admin_ok(p_pin) then return admin_abgelehnt(); end if;
   if length(btrim(coalesce(p_new,''))) < 12 then
     raise exception 'Die neue PIN braucht mindestens 12 Zeichen, am besten eine Passphrase.' using errcode='P0001';
   end if;

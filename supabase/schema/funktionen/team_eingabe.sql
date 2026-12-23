@@ -27,7 +27,7 @@ begin
     return t;
   end if;
   if coalesce(btrim(p_pin), '') <> '' then
-    perform require_admin(p_pin);
+    if not admin_ok(p_pin) then perform set_config('sj.code_fehler', current_setting('sj.admin_fehler', true), true); return null; end if;
     return t;
   end if;
   if p_token like 'nw-%' then

@@ -8,7 +8,8 @@ CREATE OR REPLACE FUNCTION public.admin_delete_photos(p_pin text)
  SET search_path TO 'public'
 AS $function$
 begin
-  perform require_admin(p_pin);
+  if not admin_ok(p_pin) then return admin_abgelehnt(); end if;
+  delete from sicherung_fotos where true;
   delete from station_photos where true;
   return admin_state(p_pin);
 end $function$;

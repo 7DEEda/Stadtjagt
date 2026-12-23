@@ -8,7 +8,8 @@ CREATE OR REPLACE FUNCTION public.admin_clear_positions(p_pin text)
  SET search_path TO 'public'
 AS $function$
 begin
-  perform require_admin(p_pin);
+  if not admin_ok(p_pin) then return admin_abgelehnt(); end if;
+  update sicherungen set daten = daten - 'spur' where daten ? 'spur';
   delete from team_positions where true;
   delete from position_log where true;
   return admin_state(p_pin);

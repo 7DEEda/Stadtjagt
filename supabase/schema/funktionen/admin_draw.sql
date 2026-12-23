@@ -12,7 +12,8 @@ declare v_count int; v_teams int; v_animals text[] := array[
     'Delfin','Adler','Igel','Otter','Krake','Biber','Koala','Drache'];
         v_max int; v_status text; i int; v_id uuid; v_ids uuid[]; v_code text;
 begin
-  perform require_admin(p_pin);
+  if not admin_ok(p_pin) then return admin_abgelehnt(); end if;
+  perform sicherung_anlegen('vor dem Auslosen', false, true, true);
   -- Sperre gleich zu Beginn: eine zweite Auslosung wartet und ersetzt dann
   -- die Teams der ersten, Anmeldungen (for share) warten oder sind schon durch.
   select status into v_status from game_state where id = 1 for update;

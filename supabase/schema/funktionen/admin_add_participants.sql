@@ -9,7 +9,7 @@ CREATE OR REPLACE FUNCTION public.admin_add_participants(p_pin text, p_names tex
 AS $function$
 declare v_zeile text; v_name text; v_team uuid; v_neu int := 0; v_doppelt int := 0; v_ungueltig int := 0;
 begin
-  perform require_admin(p_pin);
+  if not admin_ok(p_pin) then return admin_abgelehnt(); end if;
   perform 1 from game_state where id = 1 for share;   -- nicht mitten in ein Auslosen
   foreach v_zeile in array regexp_split_to_array(coalesce(p_names, ''), '\r?\n') loop
     v_name := btrim(regexp_replace(v_zeile, '\s+', ' ', 'g'));

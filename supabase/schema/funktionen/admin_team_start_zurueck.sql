@@ -9,7 +9,7 @@ CREATE OR REPLACE FUNCTION public.admin_team_start_zurueck(p_pin text, p_team uu
 AS $function$
 declare g game_state; t teams;
 begin
-  perform require_admin(p_pin);
+  if not admin_ok(p_pin) then return admin_abgelehnt(); end if;
   select * into g from game_state where id = 1 for share;
   select * into t from teams where id = p_team for update;
   if not found then raise exception 'Dieses Team gibt es nicht.' using errcode='P0001'; end if;
