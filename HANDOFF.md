@@ -2419,7 +2419,7 @@ Nachgezogen am selben Tag: `20261224090000_pin_aendern.sql`, vorher brach das Ä
 `WHERE`). `vorfall_db.mjs` prüft seitdem alle Funktionen darauf.
 
 **Bugjagd (24.12.2026):** 18 Funde behoben, siehe SPIEL.md §32. Migration `20261224150000_bugjagd5.sql` am
-24.12.2026 eingespielt, Schema-Abzug aktuell. Offen: Die App liegt noch im Branch `bugjagd-dez24` und ist nicht live.
+24.12.2026 eingespielt, Schema-Abzug aktuell. App live seit 24.12.2026. Offen: Probe auf echten Handys.
 
 **Oberfläche in Bewegung, Koffer und Ziffern aus (22.12.2026):** live seit 22.12.2026 (`43b5c4a`), siehe
 SPIEL.md §27.
