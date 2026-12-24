@@ -138,6 +138,7 @@ with sync_playwright() as pw:
     pg.wait_for_selector(".tl-row")
     w = pg.locator(".tl-row", has_text="Wolf")
     pruef("kein Start" in w.inner_text() and w.locator(".seg").count() == 0, "Zeitachse: nie gestartetes Team ohne Balken")
+    pg.wait_for_function("timelineRows().filter(r => r.finish).length >= 5", timeout=10000)   # die Wege kommen erst nach den Zeilen
     d = pg.evaluate("timelineRows().filter(r => r.finish).map(r => r.finish - new Date(r.t.startedAt))")
     pruef(len(d) >= 5 and d == sorted(d), "Zeitachse: nach Zeit ab dem eigenen Start sortiert")
     raus = pg.evaluate("[...document.querySelectorAll('.tl-total')].filter(x => x.scrollWidth > x.clientWidth + 1 || [...x.children].some(c => c.getBoundingClientRect().right > x.getBoundingClientRect().right + 1)).length")

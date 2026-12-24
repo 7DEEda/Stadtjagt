@@ -143,7 +143,7 @@ p{margin:.4em 0 0}
 .flag{width:32px;height:32px;flex:none}
 /* Startbild beim ersten Öffnen (C "Die Route", 22.12.2026): Flug über den Stadtplan, fünf Marken werden zum Kompass, der ins
    Logo des Kopfs fliegt. --k Größe des Kompasses, --kt sein Abstand von oben, --wt Abstand des Schriftzugs von oben */
-#intro{--k:168px;--kt:28vh;--wt:calc(28vh + 190px);position:fixed;inset:0;z-index:1300;cursor:pointer;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+#intro{--k:168px;--kt:28vh;--wt:calc(28vh + 190px);position:fixed;inset:0;z-index:1300;cursor:pointer;touch-action:manipulation;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 #intro .szene{position:absolute;inset:0;overflow:hidden}
 #intro .kzeile,#intro .wzeile{position:absolute;left:0;right:0;display:flex;justify-content:center;pointer-events:none}
 #intro .kzeile{top:var(--kt)}#intro .wzeile{top:var(--wt)}
@@ -557,7 +557,7 @@ p + .strow,p + .eform{margin-top:16px}
 .teamliste .detail p,.teamliste .detail .msg{margin:0}
 .teamliste .detail .msg{justify-self:stretch}
 .ohnepos{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.ohnepos .btn{margin:0}
+.ohnepos .btn{margin:0}.ohnepos:empty{display:none}
 .mapbadge.team.sel{box-shadow:0 0 0 4px var(--ink),0 2px 8px rgba(0,0,0,.5);transform:scale(1.2)}
 .tabs .loesch{margin-left:auto;color:var(--err)}
 .kartezu{position:fixed;top:calc(12px + env(safe-area-inset-top));right:12px;z-index:1001;margin:0!important;box-shadow:0 1px 4px rgba(0,0,0,.3)}
@@ -882,6 +882,8 @@ input[type=date],input[type=time]{min-height:50px}
   <path class="p" d="M60 661L67 673L53 673Z"/>
 </svg></div>
 <main id="app"></main>
+<!-- Datei zum Wiederherstellen (Spielleitung): außerhalb von #app, sonst wirft das nächste Neuzeichnen das Feld weg, während die Dateiauswahl offen ist -->
+<input id="sdatei" type="file" accept=".json,application/json" hidden>
 <div class="quer" id="quer" role="alertdialog" aria-labelledby="quert" hidden><div>
   <svg viewBox="0 0 64 64" aria-hidden="true">
     <g class="geraet"><rect x="20" y="8" width="24" height="44" rx="5" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/>
@@ -920,6 +922,16 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 // NFC: zerlegte Umlaute (etwa aus einem Mac-PDF eingefügt) gehen vorkomponiert raus, wie norm() in der Datenbank sie
 // seit der Bugjagd 03.11.2026 auch selbst bildet. Namen, Antworten, Lösungen und Codes laufen alle hier durch.
 const val = id => ($("#" + id)?.value || "").trim().normalize("NFC");
+// Hat jemand dieses Feld geändert, seit es gezeichnet wurde? Nur das ist Getipptes. Der gezeichnete Wert kommt vom Server
+// und darf nach dem nächsten Abruf ein anderer sein, etwa weil ein zweites Gerät der Spielleitung ihn gespeichert hat.
+const zeilen = s => String(s ?? "").replace(/\r\n?/g, "\n");
+function geaendert(el) {
+  if (el.tagName !== "SELECT") return zeilen(el.value) !== zeilen(el.defaultValue);
+  const o = [...el.options], vor = o.filter(x => x.defaultSelected).pop() || o.find(x => !x.disabled) || o[0];
+  return !!vor && el.value !== vor.value;
+}
+// Wert zum Speichern: Getipptes, sonst der aktuelle Stand vom Server
+const feldOder = (id, stand) => { const el = $("#" + id); return el && geaendert(el) ? val(id) : stand; };
 const rad = x => x * Math.PI / 180, deg = x => x * 180 / Math.PI;
 const R_E = 6371000;
 
@@ -954,7 +966,7 @@ function ago(ts) {
 
 // Zeitlimit je Aufruf: ohne Antwort hinge eine Anfrage draußen minutenlang, mit gesperrtem Knopf (Bugjagd 03.10.2026,
 // Fund 6). Fotos tragen einige hundert KB und dürfen länger dauern.
-const RPC_FOTO = new Set(["team_photo", "team_selfie", "admin_photo", "admin_photos",
+const RPC_FOTO = new Set(["team_photo", "team_selfie", "team_selfie_nachreichen", "admin_photo", "admin_photos",
   "admin_backup_now", "admin_backup_file", "admin_restore", "admin_restore_file", "admin_reset", "admin_clear_participants"]);   // Sicherungen tragen die Routen mit
 // Fehler ohne Verbindung tragen netz: true, damit die Seite die Meldung wieder abräumen kann, sobald es wieder geht
 const keineVerbindung = () => Object.assign(new Error("Keine Verbindung. Wartet kurz und tippt noch mal."), { netz: true });
@@ -1121,7 +1133,7 @@ const DANGER = {
       + (st.testMode ? " Achtung: Der Testmodus ist noch an, Entfernung und Antworten werden nicht geprüft." : "")
       // Bugjagd 03.11.2026, Fund 7: ein altes Löschdatum (Probe) löscht jedes Gruppenfoto gleich nach dem Hochladen
       + (st.selfieOn && st.photosDeleteOn && st.photosDeleteOn <= new Date().toLocaleDateString("sv")
-        ? " Achtung: Das Löschdatum der Gruppenfotos ist erreicht, Fotos werden nicht gespeichert. Vorher im Reiter Fotos ein Datum nach dem Abendessen wählen." : ""),
+        ? " Achtung: Das Löschdatum der Gruppenfotos ist erreicht, Fotos werden nicht gespeichert. Vorher im Reiter Fotos ein Datum nach der Siegerehrung wählen." : ""),
     keeps: "Zurück geht es nur über „Fortschritt zurücksetzen“ im Reiter Löschen.",
     btn: "Spiel starten",
     async run() {
@@ -1626,6 +1638,14 @@ setInterval(() => {
 const PAUSE = {};
 const pauseEnde = st => st.testMode || !st.lockedUntil ? 0
   : PAUSE[st.lockedUntil] ??= Date.now() + Math.min(120000, Math.max(0, new Date(st.lockedUntil).getTime() - Date.now()));
+// Geht die Handyuhr vor, hält pauseEnde die Pause für vorbei. Die Antwort auf einen Versuch sagt ohne Uhr, wie lange sie dauert.
+// "Dreimal falsch" kommt je Pause genau einmal, danach nennt der Server die Restzeit.
+function pauseAusAntwort(r) {
+  const bis = r.state && r.state.lockedUntil, m = /^Denkpause: noch (\d+)/.exec(r.message || "");
+  if (!bis) return;
+  if (m) PAUSE[bis] = Date.now() + Math.min(120, Number(m[1])) * 1000;
+  else if (/^Dreimal falsch/.test(r.message || "")) PAUSE[bis] = Date.now() + 120000;
+}
 const pauseLaeuft = st => pauseEnde(st) > Date.now();
 function pauseText(ende) {
   const rest = Math.max(0, Math.ceil((ende - Date.now()) / 1000));
@@ -2063,8 +2083,8 @@ function teamAnsicht(st, lesen) {
       + (st.status === "finished" && !lesen && S.pub ? ranglisteHTML(S.pub, st.team.name) : "")
       + (koffer ? helpBtn(`Stadtjagd: ${kennung} hat Platz ${st.place}.`) : "") + ende;
   }
-  if (st.status === "finished" && !KOFFER) return kopfPhase(st, lesen) + out + `<div class="panel fertig">${ringHTML(geloest(st), ANZ(st))}<h2>Das Spiel ist vorbei</h2>
-    <p><b>Ihr habt ${geloest(st) >= ANZ(st) ? (ANZ(st) === 1 ? "die Station" : `alle ${ANZ(st)} Stationen`) : `${geloest(st)} von ${ANZ(st)} Stationen`} geschafft.</b></p>
+  if (st.status === "finished" && !KOFFER) return kopfPhase(st, lesen) + out + `<div class="panel fertig">${ringHTML(st.solvedCount || 0, ANZ(st))}<h2>Das Spiel ist vorbei</h2>
+    <p><b>Ihr habt ${st.solvedCount >= ANZ(st) ? (ANZ(st) === 1 ? "die Station" : `alle ${ANZ(st)} Stationen`) : `${st.solvedCount || 0} von ${ANZ(st)} Stationen`} geschafft.</b></p>
     <p>${PLAETZE_SPAETER}</p>${msgBox()}</div>` + ende;
   if (st.status === "finished") return kopfPhase(st, lesen) + out + `<div class="panel"><h2>Das Spiel ist vorbei</h2>
     <p><b>Euer Stand: ${st.solvedCount ? `${st.solvedCount} von ${st.totalStations} Ziffern` : "keine Ziffer"}, nicht im Ziel.</b></p>
@@ -2256,22 +2276,72 @@ function selfieKamera(pos) {
 // Kam das Foto im Funkloch nicht durch, bleibt es auf dem Handy und wird beim nächsten Abruf nachgereicht
 const fotoSchluessel = (st, pos) => `sj.foto.${merkerTeil(st)}.${pos}`;
 // true, wenn das Foto gemerkt ist; bei vollem Speicher false, dann gibt es auch kein Nachreichen
-const fotoMerken = (st, sf) => LS.setItem(fotoSchluessel(st, sf.pos), JSON.stringify({ foto: sf.foto, thumb: sf.thumb }));
-let fotoNachreichZeit = 0;
+// altAt: Zeitstempel des Fotos, das dieses ersetzen soll. Steht im Stand ein anderes, ist dieses hier schon angekommen
+const fotoMerken = (st, sf) => LS.setItem(fotoSchluessel(st, sf.pos), JSON.stringify({ foto: sf.foto, thumb: sf.thumb, altAt: sf.altAt || null }));
+const fotoVon = (st, pos) => (((st && st.selfie && st.selfie.photos) || []).find(f => f.position === pos) || {}).takenAt || null;
+// fotoUnterwegs: Promise, solange ein Foto von selbst rausgeht. Es darf 60 s brauchen: solange startet kein zweites daneben,
+// und Senden von Hand wartet darauf, sonst überschreibt das ältere das neuere
+let fotoNachreichZeit = 0, fotoUnterwegs = null;
+function fotoLosschicken() {
+  let fertig; fotoNachreichZeit = Date.now(); fotoUnterwegs = new Promise(r => { fertig = r; });
+  return () => { fotoUnterwegs = null; fertig(); };
+}
+// Sagt der Server Nein, hilft gleich noch mal senden nicht: 5 Minuten warten statt 30 Sekunden
+const fotoAbgesagt = e => { if (!e.netz && !NUR_LEITUNG.test(e.message)) fotoNachreichZeit = Date.now() + 270000; };
+const NUR_LEITUNG = /nur die Teamleitung/;
 async function fotoNachreichen(s) {
-  if (!s || !s.team || !s.selfie || !s.selfie.on || !S.team.code || Date.now() - fotoNachreichZeit < 30000) return;
+  if (!s || !s.team || !s.selfie || !s.selfie.on || !S.team.code || fotoUnterwegs || Date.now() - fotoNachreichZeit < 30000) return;
   for (let pos = 1; pos <= (s.totalStations || 5); pos++) {
     const k = fotoSchluessel(s, pos), roh = LS.getItem(k);
     if (!roh) continue;
-    if ((s.selfie.photos || []).some(f => f.position === pos)) { LS.removeItem(k); continue; }
-    if (S.selfie && S.selfie.pos === pos) continue;   // wird gerade von Hand gesendet
-    fotoNachreichZeit = Date.now();
+    let b = null; try { b = JSON.parse(roh); } catch { /* defekt: weg damit */ }
+    const da = fotoVon(s, pos);
+    if (!b || (da && da !== b.altAt)) { LS.removeItem(k); continue; }
+    if (S.selfie && S.selfie.pos === pos && (S.busy || S.selfie.status !== "fehler")) continue;   // liegt zur Ansicht da oder wird gerade von Hand gesendet
+    const fertig = fotoLosschicken();
     try {
-      const b = JSON.parse(roh);
-      S.team.state = await eingabeRpc("team_selfie", { p_code: S.team.code, p_position: pos, p_photo: b.foto, p_thumb: b.thumb });
-      LS.removeItem(k); render();
-    } catch { /* beim nächsten Abruf wieder */ }
+      const code = S.team.code, neu = await eingabeRpc("team_selfie", { p_code: code, p_position: pos, p_photo: b.foto, p_thumb: b.thumb });
+      const jetzt = LS.getItem(k);
+      if (jetzt === roh) LS.removeItem(k);
+      else if (jetzt) {   // inzwischen wartet ein neueres Foto: es ersetzt das gerade angekommene
+        const altAt = fotoVon(neu, pos); LS.setItem(k, JSON.stringify({ ...JSON.parse(jetzt), altAt }));
+        if (S.selfie && S.selfie.pos === pos) S.selfie.altAt = altAt;
+      }
+      if (S.team.code === code) { teamStandSetzen(neu); render(); }   // räumt auch "Foto nicht angekommen" ab
+    } catch (e) {
+      if (da && !e.netz && !NUR_LEITUNG.test(e.message)) LS.removeItem(k);   // ersetzen geht nicht mehr, ein Foto ist da
+      else fotoAbgesagt(e);   // sonst beim nächsten Abruf wieder
+    } finally { fertig(); }
     return;
+  }
+}
+// Die Leitung hat gewechselt, bevor das Foto durch war: dieses Handy hat keine Rechte der Leitung mehr, das Foto liegt aber nur
+// hier. Es geht über den Geräte-Schlüssel raus; die Datenbank nimmt es nur, wenn zur Station noch keins da ist.
+let nachreichenFehlt = false;   // Datenbank ohne die Migration 20261224150000
+async function fotoNachreichenMitglied(s) {
+  if (nachreichenFehlt || !s || !s.team || !s.selfie || !s.selfie.on || S.team.code || fotoUnterwegs || Date.now() - fotoNachreichZeit < 30000) return;
+  for (let pos = 1; pos <= (s.totalStations || 5); pos++) {
+    const k = fotoSchluessel(s, pos), roh = LS.getItem(k);
+    if (!roh) continue;
+    let b = null; try { b = JSON.parse(roh); } catch { /* defekt: weg damit */ }
+    if (!b || fotoVon(s, pos)) { LS.removeItem(k); continue; }
+    const fertig = fotoLosschicken();
+    try {
+      await rpc("team_selfie_nachreichen", { p_token: LS.getItem("sj.token"), p_position: pos, p_photo: b.foto, p_thumb: b.thumb });
+      LS.removeItem(k);
+    } catch (e) { nachreichenFehlt = ohneFunktion(e); fotoAbgesagt(e); } finally { fertig(); }
+    return;
+  }
+}
+// Berichtigt die Spielleitung die Startzeit, ändert sich merkerTeil: wartende Fotos und entschlüsselte Buchstaben ziehen mit um.
+// Nach dem Zurücksetzen nicht, das ist ein neues Spiel (die gelösten Stationen fangen wieder bei null an).
+function merkerUmziehen(alt, neu) {
+  if (!alt || !neu || !alt.team || !neu.team || alt.team.id !== neu.team.id || !!alt.testMode !== !!neu.testMode) return;
+  if (!alt.startedAt || !neu.startedAt || alt.startedAt === neu.startedAt || !alt.solvedCount || neu.solvedCount < alt.solvedCount) return;
+  for (const art of ["sj.foto.", "sj.geheim."]) for (let pos = 1; pos <= (neu.totalStations || 5); pos++) {
+    const von = art + merkerTeil(alt) + "." + pos, w = LS.getItem(von);
+    if (w == null) continue;
+    LS.removeItem(von); LS.setItem(art + merkerTeil(neu) + "." + pos, w);
   }
 }
 // Fotos holen: wer = "team" (eigenes Album, Zugang über Team-Code bzw. Geräte-Schlüssel) oder eine Team-Kennung (Spielleitung).
@@ -2717,6 +2787,10 @@ function problemKnopfHTML(st) {
   const pn = problemListe(st).length, wn = (st.teams || []).filter(t => wartetAufLos(t, st)).length;
   return `<button class="btn sm ${pn ? "warn" : "alt"}" data-act="a-probleme">${pn ? `${pn} ${pn === 1 ? "Team braucht" : "Teams brauchen"} dich` : wn ? `${wn} ${wn === 1 ? "Team wartet" : "Teams warten"} auf „Los“` : "Alle Teams laufen"}</button>`;
 }
+// Unter der Live-Karte: wie viele Teams einen Standort haben, und ein Knopf je Team ohne
+const mitPosText = st => `${(st.teams || []).filter(t => t.position).length} von ${(st.teams || []).length}`;
+const ohnePosHTML = st => st.status !== "running" ? "" : (st.teams || []).filter(t => !t.position && !imZiel(t, st) && !wartetAufLos(t, st))
+  .map(t => `<button class="btn sm alt" data-act="a-sel" data-id="${t.id}" data-zu="1">${teamEmoji(t.name)} ${esc(t.name)}: kein Standort</button>`).join("");
 // Teamliste und Zähler ohne render() nachziehen: render() baut die Karte neu (Review 15.10.2026, Befund 1).
 // Auswahl, aufgeklappte Zeile und Scrollstand bleiben. Solange getippt wird (auch ein offenes Auswahlfeld
 // "Teamleitung") oder ein Dialog offen ist, bleibt alles stehen; false heißt: nichts angefasst.
@@ -2727,6 +2801,9 @@ function teamlisteNachziehen() {
   if (tf) { const y = tf.scrollTop; tf.innerHTML = teamlisteHTML(st); tf.scrollTop = y; }
   const k = $("[data-act=a-probleme]");
   if (k && st.status === "running") k.outerHTML = problemKnopfHTML(st);
+  const mp = $("#mitpos"), op = $("#ohnepos");
+  if (mp) mp.textContent = mitPosText(st);
+  if (op) op.innerHTML = ohnePosHTML(st);
   return true;
 }
 // Die letzten Ereignisse aller Teams, aus den Routen-Daten (Check-in, Ziffer) und dem Standort (seit 5 min weg)
@@ -2802,7 +2879,7 @@ function sicherungHTML(st) {
       <p class="small muted" style="margin-top:12px">Die Datei enthält alle Namen und die Zugänge der Handys, aber keine Fotos. Nicht weitergeben.</p></div>
     <div class="panel"><h3>Stände</h3>${!B ? `<p class="small muted">Wird geladen …</p>` : liste.length ? `<ol class="sicher">${zeigen.map(zeile).join("")}</ol>` : `<p class="small muted">Noch keine Sicherung da.</p>`}
       ${liste.length > zeigen.length ? `<button class="btn sm alt" data-act="a-sicher-alle">Alle ${liste.length} zeigen</button>` : ""}
-      <button class="btn alt" data-act="a-sicher-wahl">Aus Datei wiederherstellen</button><input id="sdatei" type="file" accept=".json,application/json" hidden>
+      <button class="btn alt" data-act="a-sicher-wahl">Aus Datei wiederherstellen</button>
       ${liste.length ? `<button class="btn warnrand" data-act="a-danger" data-key="backups">Alle Sicherungen löschen</button>` : ""}</div></div>`;
 }
 /* ---------- Notfallmappe (Ausfallsicherheit, Abschnitt 5) ---------- */
@@ -2896,15 +2973,13 @@ function viewAdmin() {
 
   const inhaltAb = out.length;
   if (A.tab === "live") {
-    const withPos = (st.teams || []).filter(t => t.position);
-    const ohnePos = st.status === "running" ? (st.teams || []).filter(t => !t.position && !imZiel(t, st) && !wartetAufLos(t, st)) : [];
     out += `<div class="lv"><section class="teamfeld teamliste panel" id="teamfeld">${teamlisteHTML(st)}</section><section class="kartefeld">
         <div id="map" class="${A.full ? "full" : ""}"></div>
         <button class="btn sm kartezu" data-act="a-full" ${A.full ? "" : "hidden"}>Vollbild beenden</button>
-        <div class="bar kartefuss"><span class="small muted"><b class="nw">${withPos.length} von ${(st.teams || []).length}</b> Teams mit Standort, alle 10 s. Gestrichelt: Strecke ohne GPS-Signal.</span>
+        <div class="bar kartefuss"><span class="small muted"><b class="nw" id="mitpos">${mitPosText(st)}</b> Teams mit Standort, alle 10 s. Gestrichelt: Strecke ohne GPS-Signal.</span>
           <span><button class="btn sm alt" data-act="a-alle">Alle zeigen</button><button class="btn sm alt" data-act="a-full">Vollbild</button></span></div>
         <div class="legend" id="legend">${(st.teams || []).map((t, i) => `<button class="tchip ${A.hidden[t.id] ? "off" : ""}" style="--c:${teamColor(i)}" data-act="a-team" data-id="${t.id}"><i></i>${teamEmoji(t.name)} ${esc(t.name)}</button>`).join("")}</div>
-        ${ohnePos.length ? `<div class="ohnepos">${ohnePos.map(t => `<button class="btn sm alt" data-act="a-sel" data-id="${t.id}" data-zu="1">${teamEmoji(t.name)} ${esc(t.name)}: kein Standort</button>`).join("")}</div>` : ""}
+        <div class="ohnepos" id="ohnepos">${ohnePosHTML(st)}</div>
         <div class="panel" id="zuletzt"></div>
       </section></div>`;
   }
@@ -3036,12 +3111,12 @@ function viewAdmin() {
     const fotos = A.fotos || [];
     out += `<div class="raster gleich"><div class="panel"><div class="bar"><h3>Gruppenselfie an jeder Station</h3><span class="chip ${st.selfieOn ? "live" : ""}">${st.selfieOn ? "an" : "aus"}</span></div>
       <p class="small muted" style="margin-top:6px">Eingeschaltet macht jedes Team nach der richtigen Antwort ein Gruppenfoto, erst danach ${KOFFER ? "erscheint die Ziffer" : "geht es weiter"}.
-        Die Fotos sehen das eigene Team, die Spielleitung und beim Abendessen alle im Rückblick. Stationen, die beim Einschalten schon gelöst sind, brauchen kein Foto mehr.</p>
+        Die Fotos sehen das eigene Team, die Spielleitung und bei der Siegerehrung alle im Rückblick. Stationen, die beim Einschalten schon gelöst sind, brauchen kein Foto mehr.</p>
       <button class="btn ${st.selfieOn ? "alt" : ""}" data-act="a-selfie" data-on="${st.selfieOn ? "0" : "1"}" data-ort="fotos">${st.selfieOn ? "Ausschalten" : "Einschalten"}</button>
       <div class="schaltzeile"><div><label for="afdatum">Alle Fotos löschen am</label><input id="afdatum" type="date" value="${esc(st.photosDeleteOn || "")}" data-enter="none"></div>
-        <button class="btn alt" data-act="a-selfie" data-on="${st.selfieOn ? "1" : "0"}" data-ort="fotos">Datum speichern</button></div>
-      <p class="small muted" style="margin-top:8px">An diesem Tag verschwinden die Fotos von selbst, auch aus den Alben der Teams. Ohne Datum bleiben sie liegen, bis du sie löschst.</p>
-      ${st.selfieOn && st.photosDeleteOn && st.photosDeleteOn <= new Date().toLocaleDateString("sv") ? `<div class="msg err">Dieses Datum ist heute oder schon vorbei, die Fotos werden gelöscht. Ein Datum nach dem Abendessen wählen, sonst fehlen sie im Rückblick.</div>` : ""}
+        <button class="btn alt" data-act="a-selfie" data-ort="fotos">Datum speichern</button></div>
+      <p class="small muted" style="margin-top:8px">Ab 2 Uhr nachts an diesem Tag verschwinden die Fotos von selbst, auch aus den Alben der Teams und der Sicherung. Ein Datum nach der Siegerehrung wählen. Ohne Datum bleiben sie liegen, bis du sie löschst.</p>
+      ${st.selfieOn && st.photosDeleteOn && st.photosDeleteOn <= new Date().toLocaleDateString("sv") ? `<div class="msg err">Dieses Datum ist heute oder schon vorbei, die Fotos werden gelöscht. Sonst fehlen sie im Rückblick: ein späteres Datum wählen.</div>` : ""}
       ${msgBox("fotos")}</div>`;
     out += `<div class="panel"><div class="kopfzahl"><span class="count">${st.photoCount || 0}</span> <span class="muted">${st.photoCount === 1 ? "Foto" : "Fotos"}</span></div>
       <button class="btn alt" data-act="a-fotos-zip" data-wait="Paket wird gebaut …" data-ort="zip" ${fotos.length ? "" : "disabled"}>Alle herunterladen</button>
@@ -3461,12 +3536,14 @@ const ACT = {
   },
   async "h-verbinden"() {
     // Schlüssel wie bei der Anmeldung selbst erzeugen und bis zur Antwort merken: eine Wiederholung schickt denselben
-    let tok = SS.getItem("sj.handy.neu");
-    if (!/^[0-9a-f]{64}$/.test(tok || "")) { tok = neuerSchluessel(); SS.setItem("sj.handy.neu", tok); }
-    let r;
-    try { r = await rpc("connect_phone", { p_code: val("hcode"), p_token: tok }); }
+    // (auch nach dem Neuladen oder aus einem neuen Tab, darum localStorage). Er gehört zu diesem Code, ein anderer bekommt einen neuen.
+    const code = val("hcode"), ziffern = code.replace(/\D/g, "");
+    let m = null, r; try { m = JSON.parse(LS.getItem("sj.handy.neu")); } catch { /* defekt: neuer Schlüssel */ }
+    const tok = m && m.code === ziffern && /^[0-9a-f]{64}$/.test(m.tok || "") ? m.tok : neuerSchluessel();
+    LS.setItem("sj.handy.neu", JSON.stringify({ code: ziffern, tok }));
+    try { r = await rpc("connect_phone", { p_code: code, p_token: tok }); }
     catch (e) { S.msg = { type: "err", text: ohneFunktion(e) ? "Das geht gerade noch nicht. Sprich die Spielleitung an." : e.message }; return; }
-    SS.removeItem("sj.handy.neu");
+    LS.removeItem("sj.handy.neu");
     ["sj.code", "sj.hand", "sj.notweg", "sj.token.alt"].forEach(k => LS.removeItem(k)); standVergessen();
     LS.setItem("sj.token", tok); LS.setItem("sj.name", r.name);
     Object.assign(S, { myName: r.name, handyCode: null, mit: null, lookup: null, lookupName: null, lookupEigen: false, autoLook: false,
@@ -3531,7 +3608,7 @@ const ACT = {
     const altNw = LS.getItem("sj.notweg");
     if (altNw) { rpc("notweg_ende", { p_token: altNw }).catch(() => { }); LS.removeItem("sj.notweg"); }
     if (!eigen) { const f = await notwegFreigabe(S.admin.pin || val("tpin"), st.team.code); if (f) { S.msg = { type: "err", ort: "code", text: f }; return; } }
-    S.team.code = st.team.code; S.team.state = st; LS.setItem("sj.code", st.team.code); S.msg = null;
+    S.team.code = st.team.code; teamStandNeu(st); LS.setItem("sj.code", st.team.code); S.msg = null;
     // Merker nur für den Notweg: tippt die Teamleitung ihren eigenen Code, meldet leitungNochDa sie nach einem Wechsel ab
     if (S.myName && st.team.leaderName === S.myName) { LS.removeItem("sj.hand"); LS.removeItem("sj.notweg"); } else LS.setItem("sj.hand", "1");
   },
@@ -3581,7 +3658,7 @@ const ACT = {
   async "t-check"() {
     const pos = await standortFuerEingabe();
     const r = await eingabe("t-check", () => eingabeRpc("check_in", { p_code: S.team.code, p_lat: pos.lat, p_lng: pos.lng, p_acc: pos.acc }));
-    S.team.state = r.state;
+    teamStandNeu(r.state);
     if (r.ok) S.team.tab = "weg";   // dort steht jetzt das Rätsel
     // Zu weit weg: sagen, wie weit, und was zu tun ist
     const text = !r.ok && r.distance != null ? `Noch ${fmtDist(r.distance)} bis zur Station. Geht näher heran und tippt noch mal.` : r.message;
@@ -3598,7 +3675,7 @@ const ACT = {
       try { return await eingabeRpc("submit_answer", args); }
       catch (e) { if (!ohneFunktion(e)) throw e; delete args.p_position; return eingabeRpc("submit_answer", args); }
     });
-    S.team.state = r.state;
+    teamStandNeu(r.state); pauseAusAntwort(r);
     // Richtig: den Moment benennen, mit der Ziffer, und das neue Rad im Schloss kurz markieren
     const ziffer = r.ok && pos && r.state && r.state.digits ? r.state.digits[pos - 1] : null;
     if (r.ok && r.state && r.state.selfie && r.state.selfie.pending) S.msg = null;
@@ -3608,13 +3685,13 @@ const ACT = {
   },
   async "t-tip"() {
     const r = await eingabeRpc("reveal_tip", { p_code: S.team.code });
-    S.team.state = r.state; S.msg = r.ok ? null : { type: "err", text: r.message };
+    teamStandNeu(r.state); S.msg = r.ok ? null : { type: "err", text: r.message };
   },
   // Den Koffer-Code gibt man am Koffer ein: die Datenbank prüft die Position wie beim Check-in
   async "t-final"() {
     const pos = await standortFuerEingabe();
     const r = await eingabe("t-final", () => eingabeRpc("submit_final", { p_code: S.team.code, p_value: val("tfin"), p_lat: pos.lat, p_lng: pos.lng, p_acc: pos.acc }));
-    S.team.state = r.state;
+    teamStandNeu(r.state);
     const text = r.ok ? r.message
       : r.distance != null ? `Noch ${fmtDist(r.distance)} bis zu den Koffern. Geht näher heran und tippt noch mal.`
         : /bleibt zu/.test(r.message || "") ? "Der Code stimmt nicht. Vergleicht ihn Ziffer für Ziffer mit dem Schloss oben." : r.message;
@@ -3631,24 +3708,38 @@ const ACT = {
   "t-foto-ersetzen"(d) { S.gross = null; S.msg = null; selfieKamera(Number(d.pos)); },
   "t-selfie-ab"() {
     const pos = S.selfie && S.selfie.pos, da = ((S.team.state && S.team.state.selfie && S.team.state.selfie.photos) || []).some(f => f.position === pos);
+    if (da && fotoUnterwegs && LS.getItem(fotoSchluessel(S.team.state, pos))) { S.msg = { type: "info", text: "Das neue Foto wird gerade gesendet. Kommt es an, ersetzt es das alte." }; return; }
+    if (da) LS.removeItem(fotoSchluessel(S.team.state, pos));   // das alte bleibt: das verworfene darf nicht nachgereicht werden
     S.selfie = null; S.msg = null; S.team.tab = da ? "team" : "weg";
   },
   async "t-selfie-ok"() {
-    const sf = S.selfie, alt = S.team.state; if (!sf) return;
+    const sf = S.selfie, vor = S.team.state; if (!sf) return;
+    if (fotoUnterwegs) {
+      if (sf.status === "vorschau") fotoMerken(vor, sf);   // schon beim Warten sichern, falls das Handy die Seite schließt
+      await fotoUnterwegs;
+    }
+    const alt = S.team.state;
+    if (!alt || !alt.team || alt.team.id !== vor.team.id) { fotoMerken(vor, sf); return; }   // inzwischen Mitglied (geht beim Mitlesen raus) oder ein anderes Team
+    if (S.selfie !== sf || sf.sendet) return;   // schon drin, oder zweimal getippt
+    sf.sendet = true;
     try {
       const vorher = alt.digits ? alt.digits[sf.pos - 1] : null;
       const s = await eingabeRpc("team_selfie", { p_code: S.team.code, p_position: sf.pos, p_photo: sf.foto, p_thumb: sf.thumb });
-      S.team.state = s; S.selfie = null; S.team.tab = "weg"; /* Meldung steht im Weg-Tab */  LS.removeItem(fotoSchluessel(s, sf.pos));
+      teamStandNeu(s); S.selfie = null; S.team.tab = "weg"; /* Meldung steht im Weg-Tab */  LS.removeItem(fotoSchluessel(s, sf.pos));
       const z = s.digits ? s.digits[sf.pos - 1] : null;
       if (vorher == null && z != null) { S.neueZiffer = { i: sf.pos - 1, bis: Date.now() + 8000 }; S.msg = { type: "ok", text: geloestText(sf.pos, z, "Foto ist drin.") }; }
       else S.msg = { type: "ok", text: "Das neue Foto ist gesichert." };
     } catch (e) {
       // Funkloch: das Foto bleibt auf dem Handy und wird nachgereicht. Lehnt der Server ab, steht der Grund da.
       S.team.tab = "weg";   // dort steht, woran es lag
-      sf.status = "fehler"; sf.fehler = String(e.message || "").replace(/\.$/, "");
+      sf.sendet = false; sf.status = "fehler"; sf.fehler = String(e.message || "").replace(/\.$/, "");
       // Zeitstempel eines schon vorhandenen Fotos (Ersetzen): ein neueres im Abruf heißt, das hier kam doch an
-      sf.altAt = ((alt.selfie && alt.selfie.photos) || []).filter(f => f.position === sf.pos).map(f => f.takenAt)[0] || null;
-      sf.gemerkt = !!e.netz && fotoMerken(alt, sf);
+      const st = S.team.state || alt;   // der Takt kann inzwischen eine berichtigte Startzeit gebracht haben
+      sf.altAt = fotoVon(alt, sf.pos);
+      // Hat inzwischen die Leitung gewechselt, reicht dieses Handy das Foto beim Mitlesen nach
+      sf.gemerkt = (!!e.netz || NUR_LEITUNG.test(e.message)) && fotoMerken(st, sf);
+      const k = fotoSchluessel(st, sf.pos);
+      if (!sf.gemerkt && (LS.getItem(k) || "").includes(JSON.stringify(sf.foto))) LS.removeItem(k);   // abgelehnt: auch später nicht senden
     }
   },
   async "t-selfie-skip"() {
@@ -3656,7 +3747,7 @@ const ACT = {
     if (!p) { S.selfie = null; return; }
     const gemerkt = hatte && fotoMerken(st, S.selfie);
     const s = await eingabeRpc("team_selfie_skip", { p_code: S.team.code, p_position: p.position });
-    S.team.state = s; S.selfie = null; S.team.tab = "weg";
+    teamStandNeu(s); S.selfie = null; S.team.tab = "weg";
     const z = s.digits ? s.digits[p.position - 1] : null;
     if (z != null) S.neueZiffer = { i: p.position - 1, bis: Date.now() + 8000 };
     S.msg = { type: "ok", text: geloestText(p.position, z) + (gemerkt ? " Das Foto wird nachgereicht, sobald das Netz reicht." : "") };
@@ -3665,8 +3756,8 @@ const ACT = {
   "foto-zu"() { S.gross = null; },
   "foto-bild"() { return false; },
   async "a-selfie"(d) {
-    const an = d.on === "1", war = !!S.admin.state.selfieOn;
-    S.admin.state = await rpc("admin_set_selfie", { p_pin: S.admin.pin, p_on: an, p_delete_on: val("afdatum") || null });
+    const war = !!S.admin.state.selfieOn, an = d.on == null ? war : d.on === "1";   // "Datum speichern" schaltet nichts um
+    S.admin.state = await rpc("admin_set_selfie", { p_pin: S.admin.pin, p_on: an, p_delete_on: feldOder("afdatum", S.admin.state.photosDeleteOn) || null });
     S.msg = { type: "ok", ort: "fotos", text: an !== war ? (an ? "Gruppenselfie ist an." : "Gruppenselfie ist aus. " + (KOFFER ? "Die Ziffern kommen wieder gleich nach der Antwort." : "Nach der Antwort geht es gleich weiter.")) : "Löschdatum gespeichert." };
   },
   async "a-fotos-zip"() {
@@ -3762,7 +3853,9 @@ const ACT = {
   async "a-draw"() {
     const A = S.admin, args = drawArgs();
     if (!args) { S.msg = { type: "err", text: "Bitte erst eintragen, wie groß die Teams werden sollen." }; return; }
-    // Bestehende Teams zu verwerfen ist eine Löschung, also erst nachfragen
+    // Bestehende Teams zu verwerfen ist eine Löschung, also erst nachfragen. Vorher frisch nachsehen: ein zweites Gerät der
+    // Spielleitung kann inzwischen ausgelost haben
+    A.state = await rpc("admin_state", { p_pin: A.pin }); A.stateAt = Date.now();
     if (A.state.status === "drawn") { A.confirm = Object.assign({ key: "redraw" }, args); S.msg = null; return; }
     A.state = await rpc("admin_draw", Object.assign({ p_pin: A.pin }, args));
     A.tracks = null; A.syncedAt = null; A.hidden = {}; A.tab = "teams";
@@ -3809,7 +3902,7 @@ const ACT = {
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
     S.msg = { type: "ok", ort: "sicher", text: `Heruntergeladen: ${name}` };
   },
-  "a-sicher-wahl"() { $("#sdatei").click(); return false; },
+  "a-sicher-wahl"() { const f = $("#sdatei"); f.value = ""; f.click(); return false; },   // leeren: dieselbe Datei darf noch einmal kommen
   "a-sicher-zurueck"(d) { S.admin.confirm = { key: "restore", id: d.id, name: d.name }; S.msg = null; },
   async "a-pin"() {
     const neu = val("pinneu"), fehl = text => { S.msg = { type: "err", ort: "pin", text }; };
@@ -3893,9 +3986,9 @@ const ACT = {
     S.msg = { type: "ok", ort: "bg", text: `Hintergrund: ${HINTERGRUENDE[d.bg]}. Die Handys übernehmen das mit der nächsten Abfrage.` };
   },
   async "a-settings"() {
-    const min = parseInt(val("a-dauer"), 10);
+    const min = parseInt(feldOder("a-dauer", S.admin.state.durationMin ?? 180), 10);
     if (!(min >= 10 && min <= 720)) { S.msg = { type: "err", ort: "settings", text: "Die Spieldauer muss zwischen 10 und 720 Minuten liegen." }; return; }
-    const hinweis = val("a-koffer").trim(), vorher = schlussHinweis(S.admin.state);
+    const vorher = KOFFER ? String(S.admin.state.caseHint || "") : schlussHinweis(S.admin.state), hinweis = feldOder("a-koffer", vorher).trim();
     if (!KOFFER && /koffer/i.test(hinweis)) { S.msg = { type: "err", ort: "settings", text: "Texte mit dem Wort „Koffer“ zeigt die App gerade nicht. Schreib den Hinweis bitte ohne dieses Wort." }; return; }
     S.admin.state = await rpc("admin_set_settings", { p_pin: S.admin.pin, p_duration_min: min, p_case_hint: hinweis });
     // Die Datenbank behält bei leerem Text den alten Hinweis: das sagen, statt es still zu übergehen
@@ -4622,8 +4715,11 @@ async function mitlesen() {
   if (!tok || !S.pub || S.pub.status === "registration") { S.mit = null; return; }
   try {
     const vorher = S.mit ? phaseKey(S.mit) : null;
+    const m = S.mit ? null : standLesen("sj.letzter.mit"), alt = S.mit || (m && m.key === tok ? m.mit : null);
     S.mit = await memberStateRufen(tok); namenUebernehmen(S.mit.name);
+    merkerUmziehen(alt, S.mit);
     standMerken("sj.letzter.mit", { key: tok, pub: S.pub, mit: S.mit });
+    fotoNachreichenMitglied(S.mit);
     // Rätsel offen oder nächste Station: das neue Panel kurz umranden, damit es beim Mitlesen auffällt
     if (vorher && vorher !== phaseKey(S.mit)) S.mitNeuBis = Date.now() + 2500;
   } catch (e) {
@@ -4672,7 +4768,7 @@ async function nameNochDa() {
     // die Suche findet auch Namensteile, hier zählt nur genau der eigene Name
     if (r.found && r.name.trim().toLowerCase() === S.myName.trim().toLowerCase()) return false;
   } catch (e) {
-    if (!String(e.message).includes("Unbekanntes Gerät")) return false;   // Funkloch: beim nächsten Mal
+    if (!String(e.message).includes("Unbekanntes Gerät")) { S.nameGeprueft = false; return false; }   // Funkloch: beim nächsten Mal
   }
   // Name oder Schlüssel gibt es nicht mehr (etwa nach "Alle löschen"): zurück zur Anmeldung
   schluesselParken();
@@ -4722,6 +4818,14 @@ function standLesen(k) {
   try { const m = JSON.parse(LS.getItem(k) || "null"); return m && m.at && Date.now() - m.at <= LETZTER_MAX_MS ? m : null; }
   catch { return null; }
 }
+// Der einzige Weg, einen neuen Stand der Teamleitung zu übernehmen, aus dem Takt wie nach jeder Eingabe. Er wird gleich gemerkt,
+// sonst zeigt ein Neuladen im Funkloch die vorige Station.
+function teamStandNeu(s) {
+  const m = S.team.state ? null : standLesen("sj.letzter.team");   // nach dem Neuladen kennt nur der Speicher den alten Stand
+  merkerUmziehen(S.team.state || (m && m.code === S.team.code ? m.state : null), s);
+  S.team.state = s;
+  if (S.team.code && s) standMerken("sj.letzter.team", { code: S.team.code, state: s });
+}
 function standVergessen() { LS.removeItem("sj.letzter.team"); LS.removeItem("sj.letzter.mit"); }
 const imSpiel = st => !!st && (st.status === "drawn" || st.status === "running");
 // Start im Funkloch: der gemerkte Stand, wenn er zu diesem Handy passt, höchstens 12 h alt ist und das Spiel läuft.
@@ -4754,8 +4858,7 @@ function teamStandSetzen(s) {
     if (vorher == null && z != null) { S.neueZiffer = { i: sf.pos - 1, bis: Date.now() + 8000 }; S.msg = { type: "ok", text: geloestText(sf.pos, z, "Foto ist drin.") }; }
     else S.msg = { type: "ok", text: "Foto ist drin." };
   }
-  S.team.state = s;
-  if (S.team.code && s) standMerken("sj.letzter.team", { code: S.team.code, state: s });
+  teamStandNeu(s);
   fotoNachreichen(s);
 }
 // Teamleitung ohne Tippen: der Geräte-Schlüssel aus der Anmeldung sagt, wer das Handy ist; leitet die
@@ -4907,13 +5010,19 @@ const rueckblickHost = {
   pinSetzen: p => { S.admin.pin = p; SS.setItem("sj.pin", p); },
   pinVergessen: () => { S.admin.pin = null; try { SS.removeItem("sj.pin"); } catch { /* egal */ } }
 };
+// Fertig ist die Show erst mit beiden Dateien. Fehlt eine, lädt der nächste Versuch nur diese: das Skript darf nicht zweimal laufen
+const rueckblickDa = {};
 function rueckblickLaden() {
-  if (window.RueckblickShow) return Promise.resolve();
   if (rueckblickLaedt) return rueckblickLaedt;
-  const teil = (el, ort) => new Promise((ok, nein) => { el.onload = ok; el.onerror = () => nein(new Error("Der Rückblick konnte nicht geladen werden: " + ort)); document.head.appendChild(el); });
-  const css = document.createElement("link"); css.rel = "stylesheet"; css.href = rueckblickUrl("rueckblick.css");
-  const js = document.createElement("script"); js.src = rueckblickUrl("rueckblick.js");
-  rueckblickLaedt = Promise.all([teil(css, "rueckblick.css"), teil(js, "rueckblick.js")]).then(() => { }, e => { rueckblickLaedt = null; css.remove(); js.remove(); throw e; });
+  const teil = (ort, bauen) => rueckblickDa[ort] ? null : new Promise((ok, nein) => {
+    const el = bauen(rueckblickUrl(ort));
+    el.onload = () => { rueckblickDa[ort] = true; ok(); };
+    el.onerror = () => { el.remove(); nein(new Error("Der Rückblick konnte nicht geladen werden: " + ort)); };
+    document.head.appendChild(el);
+  });
+  rueckblickLaedt = Promise.allSettled([teil("rueckblick.css", u => Object.assign(document.createElement("link"), { rel: "stylesheet", href: u })),
+    teil("rueckblick.js", u => Object.assign(document.createElement("script"), { src: u }))])
+    .then(alle => { rueckblickLaedt = null; const f = alle.find(x => x.status === "rejected"); if (f) throw f.reason; });
   return rueckblickLaedt;
 }
 function rueckblickZeigen() {
@@ -4940,7 +5049,7 @@ function render() {
   const fokus = document.activeElement && app.contains(document.activeElement) ? document.activeElement : null;
   const fokusId = fokus && fokus.id, auswahl = fokus && typeof fokus.selectionStart === "number" ? [fokus.selectionStart, fokus.selectionEnd] : null;
   if (!S.felderFrisch && S.feldKontext === kontext)
-    app.querySelectorAll("input[id]:not([type=range]):not([type=file]):not([type=password]), #pinneu, #pinneu2, textarea[id], select[id]:not([data-chg])").forEach(el => { getippt[el.id] = el.value; });
+    app.querySelectorAll("input[id]:not([type=range]):not([type=file]):not([type=password]), #pinneu, #pinneu2, textarea[id], select[id]:not([data-chg])").forEach(el => { if (geaendert(el)) getippt[el.id] = el.value; });
   S.felderFrisch = false;
   app.className = S.view === "admin" && S.admin.pin ? "voll" : "";
   const stand = S.view === "admin" ? S.admin.state : S.view === "team" ? S.team.state : S.pub;
@@ -4978,7 +5087,7 @@ function render() {
   document.body.classList.toggle("fest", !!(S.admin.confirm || S.admin.fenster || S.hoch || S.admin.full || S.gross || S.team.uebergabe || $("#kal")));
   S.feldKontext = feldKontext();
   if (S.feldKontext === kontext) {
-    Object.keys(getippt).forEach(id => { const el = document.getElementById(id); if (!el || el.disabled || getippt[id] === "") return;
+    Object.keys(getippt).forEach(id => { const el = document.getElementById(id); if (!el || el.disabled) return;
       el.value = getippt[id];
       // eine gerettete Auswahl schaltet frei, was an ihr hängt (etwa "Übergeben")
       if (el.tagName === "SELECT") el.dispatchEvent(new Event("change", { bubbles: true })); });
@@ -4989,6 +5098,8 @@ function render() {
     Object.entries(S.felderZurueck).forEach(([id, v]) => { const el = document.getElementById(id); if (el) el.value = v; });
     S.felderZurueck = null;
   }
+  // Das Wort im Lösch-Dialog steht wieder da: der Knopf muss dazu passen
+  if ($("#dlgword") && $("#dlgok")) $("#dlgok").disabled = !wordOk($("#dlgword").value);
   // Läuft eine Aktion noch (Standort holen), sagt ihr Knopf das auch nach dem Neuzeichnen
   if (S.busy && S.wartetAuf) {
     const b = app.querySelector(`[data-act="${S.wartetAuf}"][data-wait]`);
@@ -5512,7 +5623,8 @@ async function introStarten() {
     <div class="tipp">Tippen zum Überspringen</div></div>`);
   const el = $("#intro"), q = s => el.querySelector(s), still = ruhig();
   const warten = ms => new Promise(ok => { INTRO.timer = setTimeout(ok, ms); });
-  el.addEventListener("pointerdown", introEnde);
+  // click statt pointerdown: sonst ist das Startbild schon weg, wenn der Klick desselben Tipps ankommt, und er trifft die Seite dahinter
+  el.addEventListener("click", introEnde);
   INTRO.an = true; INTRO.laeuft = false;
   let karte = null;
   if (still) {   // Bewegung reduzieren: Logo und Schriftzug stehen, dann blendet die Seite ein

@@ -1122,7 +1122,7 @@ oder einen Tunnel.
 - **Rückblick-Show (Nachtrag 36):** Sie ändert `index.html` (Route, Knopf,
   Datenschutztexte) und wird darum **vor dem Änderungsstopp** ausgeliefert, die
   geänderten Texte vor dem ersten Selfie des Events. Im Reiter Fotos ein
-  Löschdatum **nach dem Abendessen** wählen (ein Datum am Eventtag löscht schon
+  Löschdatum **nach der Siegerehrung** wählen (ein Datum am Eventtag löscht schon
   während des Spiels). Nach dem Spiel: `#/rueckblick` auf dem Laptop öffnen,
   Vorbereiten und „Fotos durchsehen“ am Laptop-Bildschirm erledigen, **dann erst
   den Beamer spiegeln**. „Standortdaten löschen“ erst **nach der Show**, danach
@@ -2417,6 +2417,9 @@ Zeitplan läuft: `pg_cron` ist eingeschaltet, die erste Sicherung kam nach einer
 Event im Reiter Einstellungen eine eigene lange PIN setzen (siehe Offene Punkte).
 Nachgezogen am selben Tag: `20261224090000_pin_aendern.sql`, vorher brach das Ändern der PIN über die App ab (`DELETE` ohne
 `WHERE`). `vorfall_db.mjs` prüft seitdem alle Funktionen darauf.
+
+**Bugjagd (24.12.2026):** 18 Funde behoben, siehe SPIEL.md §32. Liegt im Branch `bugjagd-dez24`. Offen: Migration
+`20261224150000_bugjagd5.sql` einspielen, danach Schema-Abzug, dann die App live stellen. Die App läuft auch vor der Migration.
 
 **Oberfläche in Bewegung, Koffer und Ziffern aus (22.12.2026):** live seit 22.12.2026 (`43b5c4a`), siehe
 SPIEL.md §27.

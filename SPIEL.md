@@ -1486,7 +1486,7 @@ QR-Code und 12 Ziffern. Am neuen Handy: scannen, oder „Code von der Spielleitu
 
 - `admin_phone_code` legt den Code an (30 Minuten, einmal, je Person nur der letzte), `connect_phone` setzt den
   Geräte-Schlüssel der Person neu. Das bisherige Handy ist damit abgemeldet. Kommt die Antwort nicht an, darf dasselbe
-  Handy mit demselben Schlüssel noch einmal fragen (`sj.handy.neu` im `sessionStorage`).
+  Handy mit demselben Schlüssel noch einmal fragen (`sj.handy.neu` im `localStorage`, zusammen mit dem Code; ein anderer Code bekommt einen neuen Schlüssel).
 - Der Link `#/handy/<code>` füllt nur das Feld aus, verbunden wird erst mit dem Tipp. Der Code verschwindet aus der Adresse.
 - Falsche Codes: 20 verschiedene je Netz in 10 Minuten. 12 Ziffern, damit Raten auch ohne diese Bremse aussichtslos ist.
 - Kennt der Server einen Schlüssel nicht mehr, wirft die App ihn nicht weg, sondern parkt ihn 7 Tage (`sj.token.alt`). Nach
@@ -1528,3 +1528,30 @@ Team-Codes lassen sich über denselben `?select=`-Weg durchprobieren. Damit kön
 wäre ein längerer Code beim Auslosen (etwa 10 statt 6 Ziffern).
 
 **Prüfstand:** `vorfall_db.mjs` (Datenbank, PGlite) und `vorfall.py` (Oberfläche, Teile mit `--teile 1,2`).
+
+## 32. Bugjagd vom 24.12.2026
+
+18 Funde, Migration `20261224150000_bugjagd5.sql` (ändert keine Tabelle, zweimal einspielbar). Ohne sie läuft die App wie
+bisher, nur das Nachreichen nach einem Leitungswechsel entfällt. Prüfungen: `bugjagd5.mjs`, `bugjagd5.py`, `bugjagd5_db.mjs`.
+
+**Felder und Neuzeichnen.** `render()` rettet nur, was seit dem Zeichnen geändert wurde (`geaendert`). Vorher schrieb es auch
+unberührte Werte zurück und verdeckte damit, was ein zweites Gerät der Spielleitung gespeichert hatte. Speichern schickt für
+unberührte Felder den Stand vom Server (`feldOder`), so überschreibt „Datum speichern“ keine fremde Änderung.
+Das Dateifeld zum Wiederherstellen (`#sdatei`) liegt außerhalb von `#app`, sonst ginge die Auswahl beim nächsten Takt verloren.
+
+**Fotos.** Ein wartendes Foto geht auch raus, während die Meldung „nicht angekommen“ noch da steht. Berichtigt die
+Spielleitung die Startzeit, ziehen wartende Fotos und entschlüsselte Buchstaben mit um (`merkerUmziehen`). Hat die Leitung
+gewechselt, reicht das alte Leitungs-Handy sein Foto über den Geräte-Schlüssel nach (`team_selfie_nachreichen`): nur zu einer
+gelösten Station des eigenen Teams, nie über ein vorhandenes Foto.
+Es ist immer nur ein Foto unterwegs, Senden von Hand wartet auf das laufende; nach einer Absage des Servers wartet der nächste Versuch 5 Minuten.
+
+**Löschdatum.** Gelöscht wird am gewählten Tag ab 2 Uhr nachts (Sommerzeit), fest in UTC gerechnet. Neue Funktionen nehmen
+`(now() at time zone 'UTC')::date`, nie `current_date`.
+
+**Neuer Stand.** Jeder neue Stand der Teamleitung läuft durch `teamStandNeu()`, aus dem Takt wie nach einer Eingabe. Wer eine
+neue Eingabe baut, nimmt es auch, sonst zeigt ein Neuladen im Funkloch die vorige Station.
+
+**Rest.** Auslosen sieht vorher frisch nach und fragt, wenn schon ausgelost ist. Die Denkpause richtet sich nach der Antwort
+des Servers statt nach der Handyuhr. Endstand ohne Koffer zählt gelöste Stationen. „Kein Standort“ unter der Karte geht mit dem
+Takt mit. Der Rückblick lädt nach einem Fehler nur die fehlende Datei nach. Ohne Anhalten gehen die Texte für die Moderation
+mit. Das Startbild endet mit dem Klick, der Tipp trifft nichts dahinter.

@@ -848,6 +848,7 @@ function takt(jetzt) {
       // Teil 1, wo die ersten drei noch verdeckt sind (Friedrich 27.10.)
       if (Z.haelt) { if (Z.hNr === 0 || k.art === "rangliste") Z.extra += dt; }
       else if (Z.endHalt && k.art === "rangliste") Z.extra += dt; else Z.lokal += dt;
+      if (!OPT.anhalten && k.halte) Z.hNr = k.halte.filter(x => x.t < Z.lokal).length;   // ohne Anhalten zählt sonst niemand mit, die Moderation bliebe beim ersten Text
       // nichts läuft von selbst durch (Friedrich 17.10.): das Kapitel hält am Ende, bis Weiter kommt
       if (Z.lokal >= k.dur && !k.endlos) { Z.lokal = k.dur; if (!Z.endHalt) { Z.endHalt = true; leisteFortschritt(); } }
     }
@@ -1820,7 +1821,7 @@ function fernStatus() {
   const kapitel = ["laden", "pin", "sperre"].includes(Z.phase) ? "Rückblick wird geladen" : w.name;
   const kern = { phase: Z.phase, id: k ? k.id : null, kapitel, zustand: w.zustand, schwarz: !!root.querySelector("#rb-schwarz.an"),
     spielt: show && Z.spielt, haelt: Z.haelt, hNr: Z.hNr, endHalt: Z.endHalt, nr: F.nr, i: show ? Z.i : -1, n: K.length, fotos: OPT.fotos };
-  const schluessel = JSON.stringify(kern);
+  const schluessel = JSON.stringify([kern, OPT.anhalten]);   // die Texte unten hängen auch am Schalter
   if (schluessel !== F.modFuer) { F.mod = moderation().filter(Boolean); F.modFuer = schluessel; }
   return { kern: schluessel, daten: { v: 1, ...kern, probe: modus === "probe", text: kapitel + (w.zustand ? ", " + w.zustand : ""), vorbei: vorbeiMs(), gesamt: gesamt(),
     endlos: w.endlos, mod: F.mod } };
@@ -1860,7 +1861,7 @@ function moderation() {
   if (k.art === "fakten") {
     const w = faktenWerte(), bier = w[2].wechsel;
     return Z.hNr >= 1 ? [`${zahl(bier.wert)} Liter Bier verbrannt.`, nach]
-      : [`${zahl(w[0].wert)} Personenkilometer, etwa ${zahl(w[1].wert)} Schritte, ${zahl(w[2].wert)} halbe Brathähnchen verbrannt.`, `Weiter schaltet auf ${zahl(bier.wert)} Liter Bier.`];
+      : [`${zahl(w[0].wert)} Personenkilometer, etwa ${zahl(w[1].wert)} Schritte, ${zahl(w[2].wert)} halbe Brathähnchen verbrannt.`, `${OPT.anhalten ? "Weiter schaltet auf" : "Gleich:"} ${zahl(bier.wert)} Liter Bier.`];
   }
   if (k.art === "gruppen") {
     const gr = [...new Set(D.teams.map(t => t.gruppe))].sort((a, b) => a - b).map(g => uhr(gruppenStart(g)));
@@ -1876,10 +1877,10 @@ function moderation() {
       const unten = k.zeilen.filter(t => !t.place || t.place > k.top), vierter = platzTeam(k.top + 1);
       if (!unten.length) return [`Weiter zeigt die Rangliste ohne die ersten ${k.top}.`, nach];
       if (Z.hNr === 0) return ["Alle Zeiten rattern, aufgedeckt ist noch nichts.",
-        `Weiter deckt ${unten.length} Teams von unten auf${vierter ? `, zuletzt Platz ${vierter.place}: ${vierter.name}, ${hms(vierter.netto)}` : ""}.`];
+        `${OPT.anhalten ? `Weiter deckt ${unten.length} Teams von unten auf` : `Gleich decken sich ${unten.length} Teams von unten auf`}${vierter ? `, zuletzt Platz ${vierter.place}: ${vierter.name}, ${hms(vierter.netto)}` : ""}.`];
       return [Z.endHalt ? `Die Plätze ab ${k.top + 1} stehen.` : `Die Plätze ab ${k.top + 1} decken sich auf.`, nach];
     }
-    if (Z.hNr === 0) return [`Weiter lässt die Zeiten der ersten ${oben.length} einrasten, die Teams bleiben verdeckt: ${oben.slice().reverse().map(t => `Platz ${t.place} ${hms(t.netto)}`).join(", ")}.`];
+    if (Z.hNr === 0) return [`${OPT.anhalten ? `Weiter lässt die Zeiten der ersten ${oben.length} einrasten` : `Gleich rasten die Zeiten der ersten ${oben.length} ein`}, die Teams bleiben verdeckt: ${oben.slice().reverse().map(t => `Platz ${t.place} ${hms(t.netto)}`).join(", ")}.`];
     return [`Die Zeiten der ersten ${oben.length} stehen, die Teams sind noch verdeckt.`, nach];
   }
   if (k.art === "award") {

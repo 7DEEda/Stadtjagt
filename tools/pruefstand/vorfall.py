@@ -150,7 +150,7 @@ with sync_playwright() as pw:
         pg.click("[data-act=h-verbinden]")
         pg.wait_for_function("S.view === 'team' && S.team.code === 'FUCHS-4821'")
         pruef(True, "die Teamleitung landet von selbst in ihrer Ansicht")
-        pruef(pg.evaluate("LS.getItem('sj.name') === 'Anna Berger' && /^[0-9a-f]{64}$/.test(LS.getItem('sj.token')) && !SS.getItem('sj.handy.neu')"), "Name und Schlüssel gemerkt")
+        pruef(pg.evaluate("LS.getItem('sj.name') === 'Anna Berger' && /^[0-9a-f]{64}$/.test(LS.getItem('sj.token')) && !LS.getItem('sj.handy.neu')"), "Name und Schlüssel gemerkt")
         pg.close()
         pg = verbinden("teamsuche", "Jonas Keller")
         pg.click("[data-act=h-verbinden]")

@@ -646,6 +646,9 @@
     // Gruppenselfie (Nachtrag 25)
     team_selfie: a => { const t = fuchsByCode(a.p_code); if (C.fotoFehler) fehler("Das Foto ist zu groß.");
       FOTOS[a.p_position] = { foto: a.p_photo, thumb: a.p_thumb, at: Date.now() }; SELFIE_DA[a.p_position] = true; return teamState(t); },
+    // Nach einem Wechsel der Leitung (20261224150000): über den Geräte-Schlüssel, ersetzt nie ein vorhandenes Foto
+    team_selfie_nachreichen: a => { if (!a.p_token) fehler("Unbekanntes Gerät.");
+      FOTOS[a.p_position] ??= { foto: a.p_photo, thumb: a.p_thumb, at: Date.now() }; SELFIE_DA[a.p_position] = true; return { ok: true }; },
     team_selfie_skip: a => { const t = fuchsByCode(a.p_code); SELFIE_DA[a.p_position] = true; return teamState(t); },
     team_photo: a => { const f = FOTOS[a.p_position]; return { data: f ? (a.p_full ? f.foto : f.thumb) : null }; },
     admin_save_station: a => { pin(a); const s = STATIONEN.concat([TESTSTATION]).find(x => x.id === a.p_id); window.__GESPEICHERT = a;
@@ -750,6 +753,8 @@
     // die Antwort kommt aber erst nach window.__freigeben()
     if (passt(window.__weg)) throw new TypeError("Prüfstand: Funkloch");
     if ((window.__ALTE_DB || window.__OHNE_VORFALL) && /^(admin_(phone_code|set_times|backup.*|restore.*)|connect_phone)$/.test(fn))
+      return antwort(404, { code: "PGRST202", message: "Could not find the function public." + fn + " in the schema cache" });
+    if (fn === "team_selfie_nachreichen" && (window.__ALTE_DB || window.__OHNE_NACHREICHEN))
       return antwort(404, { code: "PGRST202", message: "Could not find the function public." + fn + " in the schema cache" });
     // Datenbank ohne die Migration des Notweg-Schlüssels (__OHNE_NOTWEG), oder ganz ohne W5
     if ((fn === "admin_notweg" || fn === "notweg_ende") && (window.__OHNE_NOTWEG || window.__OHNE_W5 || window.__ALTE_DB))
