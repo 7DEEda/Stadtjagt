@@ -1,8 +1,10 @@
 -- ============================================================
 --  STADTJAGD – fünf Stationen in Prag, Route Holešovice und Letná
 --
---  Stand 18.09.2026: Orte und Koordinaten stehen, Rätsel und
---  Ortshinweise noch nicht. Die alte Altstadt-Route (Pulverturm bis
+--  Stand 24.12.2026: Hier stehen nur Orte und Koordinaten. Rätsel,
+--  Lösungen, Tipps und Ortshinweise gehören NICHT in diese Datei, das
+--  Repo ist öffentlich. Sie stehen nur in der Datenbank (Spielleitung,
+--  Reiter Stationen). Die alte Altstadt-Route (Pulverturm bis
 --  Petřín) steht in der Git-Historie, zuletzt in Commit 3569356.
 --
 --  Start: Hotel Mama Shelter Praha, Veletržní 1502/20, Praha 7-Holešovice
@@ -23,51 +25,38 @@
 --
 --  PLATZHALTER: Rätsel "Rätsel folgt" mit leerer Lösung. Eine leere
 --  Lösung zählt in submit_answer nie als richtig, eine Station ohne
---  Rätsel lässt sich also nicht aus Versehen lösen. Der Ortshinweis
---  der Station 5 erscheint am Ende als Hinweis auf den Koffer.
+--  Rätsel lässt sich also nicht aus Versehen lösen.
 --
---  Im SQL-Editor ausführen oder mit tools/sql.py. Überschreibt die fünf
---  Stationen, lässt Teams, Personen und Fortschritt unberührt.
+--  Im SQL-Editor ausführen oder mit tools/sql.py. Setzt nur Stationen,
+--  in denen noch nichts Eigenes steht: leer, Platzhalter oder das
+--  Beispielrätsel der Init-Migration. Sobald Ortshinweis, Rätsel, Lösung
+--  oder Tipp eingetragen ist, bleibt die Station ganz, wie sie ist.
+--  Teams, Personen und Fortschritt bleiben unberührt.
+--  Test: tools/pruefstand/seed_stationen_db.mjs
 --  Schreibt in stations_alle mit route = 'echt', nicht in die Sicht
 --  stations: die zeigt bei eingeschaltetem Testmodus die Test-Route, und
 --  der Seed traf dann die Teststation (Bugjagd 03.11.2026, Fund 4).
 -- ============================================================
 
-update stations_alle set
-  name = 'Planetarium Prag',
-  lat = 50.105286, lng = 14.427406, radius_m = 50,
-  location_hint = 'Ortshinweis folgt',
-  riddle = 'Rätsel folgt', answer = '', digit = 3
-where route = 'echt' and position = 1;
-
-update stations_alle set
-  name = 'Rudolfstollen',
+update stations_alle s set
+  name = o.name, lat = o.lat, lng = o.lng, radius_m = o.radius_m, digit = o.digit,
+  location_hint = 'Ortshinweis folgt', riddle = 'Rätsel folgt', answer = ''
+from (values
+  (1, 'Planetarium Prag',                      50.105286, 14.427406, 50, 3),
   -- Eingang im Park unter Bäumen, GPS dort schwächer: etwas großzügiger
-  lat = 50.104441, lng = 14.419553, radius_m = 60,
-  location_hint = 'Ortshinweis folgt',
-  riddle = 'Rätsel folgt', answer = '', digit = 7
-where route = 'echt' and position = 2;
-
-update stations_alle set
-  name = 'Wasserturm Letná',
-  lat = 50.100195, lng = 14.420089, radius_m = 50,
-  location_hint = 'Ortshinweis folgt',
-  riddle = 'Rätsel folgt', answer = '', digit = 1
-where route = 'echt' and position = 3;
-
-update stations_alle set
-  name = 'Aussicht Letná, ehemalige Bergstation',
-  lat = 50.095789, lng = 14.425346, radius_m = 50,
-  location_hint = 'Oben an der großen Treppe, die vom Park zur Čech-Brücke hinunterführt. Hier begann 1891 eine Standseilbahn, heute ist es ein Aussichtspunkt.',
-  riddle = 'Rätsel folgt', answer = '', digit = 9
-where route = 'echt' and position = 4;
-
-update stations_alle set
-  name = 'Metronom',
-  lat = 50.094775, lng = 14.415938, radius_m = 50,
-  location_hint = 'Ortshinweis folgt',
-  riddle = 'Rätsel folgt', answer = '', digit = 5
-where route = 'echt' and position = 5;
+  (2, 'Rudolfstollen',                         50.104441, 14.419553, 60, 7),
+  (3, 'Wasserturm Letná',                      50.100195, 14.420089, 50, 1),
+  (4, 'Aussicht Letná, ehemalige Bergstation', 50.095789, 14.425346, 50, 9),
+  (5, 'Metronom',                              50.094775, 14.415938, 50, 5)
+) as o(position, name, lat, lng, radius_m, digit)
+where s.route = 'echt' and s.position = o.position and btrim(s.tip) = ''
+  and ((btrim(s.riddle) in ('', 'Rätsel folgt') and btrim(s.answer) = '' and btrim(s.location_hint) in ('', 'Ortshinweis folgt'))
+    or (s.name, s.riddle) in (
+      ('Alter Marktplatz', 'Wie viele Stufen führen zum Brunnenrand hinauf?'),
+      ('Stadtbibliothek', 'Welche Jahreszahl steht über dem Haupteingang?'),
+      ('Steinbrücke', 'Wie viele Bögen hat die Brücke?'),
+      ('Aussichtsturm', 'Welches Tier sitzt oben auf der Wetterfahne?'),
+      ('Rosengarten (Koffer)', 'Wie viele Bänke stehen rund um die Sonnenuhr?')));
 
 -- Kontrolle
 select position, name, lat, lng, digit,

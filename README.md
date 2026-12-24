@@ -46,8 +46,9 @@ update game_state set admin_pin = 'vier lange Wörter hier' where id = 1;
    (`sb_secret_…`) gehört dort nicht hinein.
 4. In `config.js` die WhatsApp-Nummer unter `support.phone` eintragen, sonst
    erscheint kein Hilfe-Knopf. Achtung, die Nummer wird öffentlich.
-5. Stationen setzen: `supabase/seed-stationen-prag.sql` einspielen oder im
-   Reiter Stationen von Hand eintragen.
+5. Stationen setzen: `supabase/seed-stationen-prag.sql` einspielen (nur Orte und
+   Koordinaten, überschreibt nichts Eingetragenes). Rätsel, Lösungen, Tipps und
+   Ortshinweise danach im Reiter Stationen eintragen, nie im Repo: es ist öffentlich.
 6. Repo nach GitHub pushen, unter Settings → Pages als Quelle „GitHub Actions“
    wählen.
 

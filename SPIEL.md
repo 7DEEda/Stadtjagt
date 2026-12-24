@@ -329,8 +329,7 @@ Bewusst akzeptiert oder offen:
 - **Offen und vor dem Event zu lösen:** Das Repo ist öffentlich, und GitHub
   Pages liefert es zusätzlich komplett aus (`path: .` in
   `.github/workflows/pages.yml`). Damit sind `supabase/seed-stationen-prag.sql`
-  mit den Ziffern (und später Lösungen, falls sie dort landen) für alle
-  lesbar, auch unter `…/Stadtjagt/supabase/seed-stationen-prag.sql`. Abhilfe:
+  mit den Ziffern für alle lesbar (Lösungen gehören dort nicht hinein), auch unter `…/Stadtjagt/supabase/seed-stationen-prag.sql`. Abhilfe:
   echte Ziffern, Lösungen und Ortshinweise nur in der Datenbank pflegen
   (Reiter Stationen), nie im Repo; Pages nur die Dateien ausliefern lassen,
   die die App braucht. Die bisherigen Ziffern stehen in der Git-Historie und

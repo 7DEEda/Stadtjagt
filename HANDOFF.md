@@ -115,8 +115,8 @@ Anmeldung, aktiver Hintergrund A. Die Fahrt ist Ende April 2027. **Neue Route am
 Holešovice, dann Planetarium, Rudolfstollen, Wasserturm Letná, Bergstation der
 Aussicht Letná (ehemalige Bergstation der Standseilbahn), Metronom (siehe „Route“). Die Orte stehen in
 `supabase/seed-stationen-prag.sql` und seit 18.09.2026 auch in der Datenbank,
-mit Platzhaltern statt Rätseln. Offen sind Rätsel und Ortshinweise, der
-Praxistest draußen und die echte WhatsApp-Nummer für den Hilfe-Knopf (bis dahin
+seit 24.12.2026 dort auch mit vorläufigen Rätseln, Tipps und Ortshinweisen.
+Offen sind die Begehung vor Ort, der Praxistest draußen und die echte WhatsApp-Nummer für den Hilfe-Knopf (bis dahin
 steht die Testnummer 0172 0000000 drin).
 
 Spielregeln, Zustände, Abläufe und Code-Aufbau in geordneter Form: `SPIEL.md`.
@@ -319,11 +319,10 @@ Stromovka auf die Letná. Die Stationsnamen sieht das Team vor dem Check-in, die
 Ortshinweise sind das eigentliche Rätsel für den Weg; der Hinweis der Station 5
 erscheint am Ende als Hinweis auf den Koffer.
 
-Noch offen: Rätsel mit Lösungen, Ortshinweise, wo der Koffer steht. Bis dahin
-stehen in der Seed-Datei Platzhalter mit leerer Lösung; eine leere Lösung zählt
-nie als richtig. Eingespielt am 18.09.2026 mit `tools/sql.py`; ein erneutes
-Einspielen überschreibt die fünf Stationen, also auch später im Reiter Stationen
-eingetragene Rätsel.
+Stand 24.12.2026: Rätsel, Lösungen, Tipps und Ortshinweise sind eingetragen, aber nur nach Fotos und Quellen
+entworfen; die Begehung vor Ort steht aus. **Sie stehen nur in der Datenbank** (Spielleitung, Reiter Stationen) und
+in der privaten Begehungs-Checkliste, nie im Repo: das ist öffentlich. `supabase/seed-stationen-prag.sql` enthält nur
+Orte und Koordinaten und lässt jede Station in Ruhe, in der schon etwas Eigenes steht.
 
 Hintergrund-Variante B zeigt noch die alte Altstadt-Route. Für die neue muss der
 Ausschnitt nach Norden wandern (Mitte etwa 50.100, 14.4235), dafür die OSM-Daten
@@ -1044,8 +1043,8 @@ Wichtig für die Weiterarbeit:
   über eine direkte Datenbankverbindung zeigen das nicht, nur Aufrufe über die
   API.
 - **Beispieldaten:** `supabase/seed-stationen-prag.sql` setzt die fünf Prager
-  Stationen der neuen Route mit Koordinaten, Koffer-Code 371955. Rätsel und
-  Ortshinweise sind noch Platzhalter, siehe „Route“.
+  Stationen der neuen Route mit Koordinaten, Koffer-Code 371955. Eingetragene
+  Rätsel überschreibt die Datei nicht, siehe „Route“.
   `supabase/seed-personen.sql` legt 100 erfundene Teilnehmende an, nur zum
   Proben und nur vor dem Auslosen einspielen.
 
@@ -2473,15 +2472,12 @@ Datum des Änderungsstopps. Event: Fr 23. bis So 25. April 2027 (Service Worker 
 (Frage an Friedrich offen). Erledigt 29.10.: die 404 beim ersten Prüfstand-Bild (fehlendes Favicon, jetzt Kompass als Daten-URL), die wackelnde Prüfung in `fernbedienung.py` Gruppe 10 (misst jetzt ab dem letzten Herzschlag); QR-Bibliothek lädt der Service Worker schon bei der Installation, die Rückblick-Karte bleibt absichtlich draußen.
 
 **Todos (25.10.2026):**
-- **Rätsel und Begehung:** Fünf Stationen haben noch Platzhalter-Rätsel. Vorschläge
-  mit Quellen und Prüfpunkten stehen in der Begehungs-Checkliste
+- **Rätsel und Begehung:** Seit 24.12.2026 stehen vorläufige Rätsel in der Datenbank. Je Station
+  ein Ersatzrätsel, Belege und Prüfpunkte stehen in der Begehungs-Checkliste
   (https://claude.ai/artifact/CzLmGWcwaz7T3HLBX7hJ2J, privat). Dort vor Ort abhaken,
   Werte eintragen, Rätsel wählen, Fotos hochladen; Claude liest den Speicher danach
-  aus und trägt Rätsel, Lösungen und Ortshinweise in `supabase/seed-stationen-prag.sql`
-  ein. Vorab klären: Station 4 liegt nach den Koordinaten über der Štefánik-Brücke,
-  der Ortshinweis nennt die Čech-Brücke; Zugang zum Metronom-Plateau (2019 gesperrt,
-  dort stehen die Koffer); Jahreszahl und Schreibweise am Rudolfstollen (1593 oder
-  1583, MDLXXXXIII oder MDXCIII); Planetarium nach dem Umbau ohne belegte Details.
+  aus und trägt die Änderungen in die Datenbank ein, nicht ins Repo. Vor Ort vor allem klären:
+  Metronom (Zugang zur Terrasse, Schrift noch lesbar) und Planetarium.
 - **UI- und Backend-Durchsicht entscheiden:** 17 Punkte mit Vorher/Nachher
   (https://claude.ai/artifact/SFuTkbD47PHdR61wLSdCQs, privat), Auswahl kopieren und
   an Claude geben. Korrektur zu Punkt S3: die Antwortgröße von `admin_state` ist
