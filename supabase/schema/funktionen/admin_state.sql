@@ -10,7 +10,7 @@ AS $function$
 begin
   if not admin_ok(p_pin) then return admin_abgelehnt(); end if;
   perform sicherung_takt();   -- Vorfälle 23.12.: im Spiel alle 5 Minuten eine Sicherung
-  delete from station_photos where (select photos_delete_on from game_state where id = 1) <= current_date;
+  delete from station_photos where (select photos_delete_on from game_state where id = 1) <= (now() at time zone 'UTC')::date;
   return (select json_build_object(
     'background', g.background, 'status', g.status, 'startedAt', g.started_at, 'finishedAt', g.finished_at,
     'durationMin', g.duration_min,

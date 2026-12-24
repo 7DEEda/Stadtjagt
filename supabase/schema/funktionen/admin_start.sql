@@ -27,7 +27,7 @@ begin
   -- Fund 7: ein altes Löschdatum (etwa aus einer Probe) löscht jedes Gruppenfoto gleich nach dem Hochladen
   if g.selfie_on and g.photos_delete_on is not null and g.photos_delete_on <= v_heute then
     v_warn := array_append(v_warn, 'Das Löschdatum der Gruppenfotos (' || to_char(g.photos_delete_on, 'DD.MM.YYYY')
-      || ') ist erreicht: Fotos werden nicht gespeichert. Im Reiter Fotos ein Datum nach dem Abendessen wählen.');
+      || ') ist erreicht: Fotos werden nicht gespeichert. Im Reiter Fotos ein Datum nach der Siegerehrung wählen.');
   end if;
   if v_missing is not null then
     v_warn := array_append(v_warn, 'Station(en) ' || v_missing || ' haben keine Koordinaten.');

@@ -28,7 +28,7 @@ zusammenpassen.
 
 ## Rechte
 
-Stand: 89 Funktionen (Trigger 2, intern 23, nur PIN 45, offen 19), 16 Tabellen, 1 Sichten.
+Stand: 90 Funktionen (Trigger 2, intern 23, nur PIN 45, offen 20), 16 Tabellen, 1 Sichten.
 
 - **offen**: `anon` darf aufrufen, die Funktion ruft `admin_ok` nicht selbst auf
   (öffentlicher Zustand, Team-Funktionen mit Team-Code oder Token)
@@ -127,6 +127,7 @@ Hilfsfunktion prüft, steht als "offen".
 | `team_eingabe(p_code text, p_token text, p_pin text)` | intern | nein | nein | nein |
 | `team_photo(p_code text, p_token text, p_read_token text, p_position integer, p_full boolean)` | offen | ja | ja | ja |
 | `team_selfie(p_code text, p_position integer, p_photo text, p_thumb text, p_token text, p_pin text)` | offen | ja | ja | ja |
+| `team_selfie_nachreichen(p_token text, p_position integer, p_photo text, p_thumb text)` | offen | ja | ja | ja |
 | `team_selfie_skip(p_code text, p_position integer, p_token text, p_pin text)` | offen | ja | ja | ja |
 | `team_set_leader(p_code text, p_name text, p_token text, p_pin text)` | offen | ja | ja | ja |
 | `team_startzeit(p_team uuid)` | intern | nein | nein | nein |

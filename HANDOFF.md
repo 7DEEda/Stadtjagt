@@ -2418,8 +2418,8 @@ Event im Reiter Einstellungen eine eigene lange PIN setzen (siehe Offene Punkte)
 Nachgezogen am selben Tag: `20261224090000_pin_aendern.sql`, vorher brach das Ändern der PIN über die App ab (`DELETE` ohne
 `WHERE`). `vorfall_db.mjs` prüft seitdem alle Funktionen darauf.
 
-**Bugjagd (24.12.2026):** 18 Funde behoben, siehe SPIEL.md §32. Liegt im Branch `bugjagd-dez24`. Offen: Migration
-`20261224150000_bugjagd5.sql` einspielen, danach Schema-Abzug, dann die App live stellen. Die App läuft auch vor der Migration.
+**Bugjagd (24.12.2026):** 18 Funde behoben, siehe SPIEL.md §32. Migration `20261224150000_bugjagd5.sql` am
+24.12.2026 eingespielt, Schema-Abzug aktuell. Offen: Die App liegt noch im Branch `bugjagd-dez24` und ist nicht live.
 
 **Oberfläche in Bewegung, Koffer und Ziffern aus (22.12.2026):** live seit 22.12.2026 (`43b5c4a`), siehe
 SPIEL.md §27.

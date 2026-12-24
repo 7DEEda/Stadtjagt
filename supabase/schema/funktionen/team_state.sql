@@ -17,8 +17,8 @@ begin
   select * into g from game_state where id = 1;
   v_start := team_startzeit(t.id);
   -- Nachtrag 25: fällige Fotos verschwinden beim nächsten Abruf
-  delete from station_photos where (select photos_delete_on from game_state where id = 1) <= current_date;
-  delete from sicherung_fotos where (select photos_delete_on from game_state where id = 1) <= current_date;
+  delete from station_photos where (select photos_delete_on from game_state where id = 1) <= (now() at time zone 'UTC')::date;
+  delete from sicherung_fotos where (select photos_delete_on from game_state where id = 1) <= (now() at time zone 'UTC')::date;
   select count(*) into v_total from stations;
   select count(*) into v_solved from progress pr join stations s on s.id = pr.station_id where pr.team_id = t.id and pr.solved_at is not null;
   select coalesce(sum(s.digit),0) into v_sum from stations s
